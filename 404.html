@@ -1,0 +1,4 @@
+<!DOCTYPE html><meta charset="utf-8"><title>GAK</title><script>
+// /gak/create 같은 주소로 들어오면 /gak/#create 로 보낸다
+var p=location.pathname.split('/').filter(Boolean),b='/'+(/\.github\.io$/.test(location.hostname)?p.shift()+'/':'');location.replace(b+location.search+(p.length?'#'+p.join('-'):''));
+</script>
