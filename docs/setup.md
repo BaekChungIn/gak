@@ -2,7 +2,7 @@
 
 ## 0. 이미 해 둔 것
 
-Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0004와 사진 도우미 `pics`가 올라가 있고, `public/config.js`에 주소와 Publishable key도 들어 있습니다. 그래서 아래 1번에서는 **3~6번만** 하면 됩니다. 새 프로젝트로 옮길 때만 처음부터 따라 하세요.
+Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0004와 사진 도우미 `pics`가 올라가 있고, `public/config.js`에 주소와 Publishable key도 들어 있습니다. 깃허브 페이지(https://baekchungin.github.io/gak/)로 열려 있고, 익명 로그인도 켜져 있습니다. 사이트에 나오는 건 `gh-pages` 브랜치이고, `main`은 같은 내용의 원본입니다. 그래서 아래 1번에서는 **3~6번 가운데 남은 것만** 하면 됩니다. 새 프로젝트로 옮길 때만 처음부터 따라 하세요.
 
 카카오 키를 넣기 전까지는 `config.js`에서 이메일 로그인만 켜 두었습니다. Supabase 기본 메일은 프로젝트 팀원 주소로만 가고 개수 제한이 있어서 혼자 시험할 때만 쓸 수 있습니다. 카카오 설정이 끝나면 `login`을 `{ kakao: true, email: false }`로 바꾸세요.
 
@@ -14,8 +14,8 @@ Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0004와 �
    - **Allow anonymous sign-ins**: 가입 없이 닉네임과 PIN으로 참석하려면 꼭 필요합니다.
    - **Allow manual linking**: 비회원이 나중에 카카오로 로그인해도 티켓이 이어집니다.
 4. Authentication > URL Configuration
-   - Site URL: 배포 주소 (예: `https://gak.example.com`)
-   - Redirect URLs: `https://gak.example.com/**`
+   - Site URL: 배포 주소 (예: `https://baekchungin.github.io/gak`)
+   - Redirect URLs: `https://baekchungin.github.io/gak/**`
 5. Authentication > Rate Limits: 익명 로그인은 IP 하나에 1시간 30번이 기본값입니다. 모임 장소 와이파이에서 한꺼번에 들어오면 막힐 수 있으니 올려 두세요.
 6. 공개하기 전에 Authentication > Attack Protection에서 CAPTCHA도 검토하세요. 켜면 앱 코드에 CAPTCHA 토큰을 넘기는 작업이 추가로 필요합니다.
 
@@ -36,7 +36,7 @@ Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0004와 �
 ```js
 supabaseUrl: 'https://프로젝트ID.supabase.co',
 supabaseKey: 'sb_publishable_...',
-siteUrl: 'https://gak.example.com',
+siteUrl: 'https://baekchungin.github.io/gak',
 ```
 
 여기에는 Publishable key만 넣습니다. `sb_secret_`이나 `service_role` 키는 DB 전체를 열 수 있으니 절대 넣지 마세요.
