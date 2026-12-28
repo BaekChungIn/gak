@@ -5,7 +5,7 @@ import { go, back } from '../main.js';
 import { av, spr, tile } from '../ui.js';
 import { F, domFont, domWt, needFont, onArt } from '../art/engine.js';
 import { bindBoard, boardPal, toBoard, urls } from '../art/board.js';
-import { DESIGNS, DCAT, FOR, SAY, inCat, designOf, makeDesign } from '../art/designs.js';
+import { DESIGNS, DCAT, FOR, SAY, inCat, designOf, makeDesign, refont } from '../art/designs.js';
 import { POSTERS, byId } from '../art/posters.js';
 import { ticketCanvas, OBJ, OBJ_NAME, objOf } from '../art/tickets.js';
 import { FX, startFx, burst } from '../art/fx.js';
@@ -50,7 +50,7 @@ export function mount(el, _, __) {
   const flip = f => { const g = () => { f(); scrollTo(0, 0); }; document.startViewTransition && !reduced() ? document.startViewTransition(g) : g(); };
   const Q = new URLSearchParams(location.search), shared = isPin(`${Q.get('u') || ''} ${Q.get('x') || ''}`); if (shared) { try { sessionStorage.setItem('gak:pin', shared); } catch {} history.replaceState(history.state, '', location.pathname + location.hash); } // 안드로이드: 핀터레스트 앱에서 공유로 보낸 핀
   const takePin = () => { try { const v = sessionStorage.getItem('gak:pin'); sessionStorage.removeItem('gak:pin'); return v; } catch { return null; } };
-  const ed = editing; editing = null; let stop = () => {}, draft = null; if (!ed) try { draft = JSON.parse(sessionStorage.getItem(DK)); } catch {}
+  const ed = editing; editing = null; let stop = () => {}, draft = null; if (!ed) try { draft = JSON.parse(sessionStorage.getItem(DK)); refont(draft?.cover); } catch {}
   if (preset) { const { k, kind } = preset; preset = null; if (kind) looks(kind); else { const K = KINDS.find(x => x.design === k), e = fresh(K?.id || 'home'); e.cover = makeDesign(k, e); fxOf(k, e); if (!K && SAY[k]?.[1]) { e.title = SAY[k][1]; bindBoard(e.cover, e); } stop = editor(el, e); } } else if (ed) stop = editor(el, { ...ed.event, location_detail: ed.location_detail || '', polls: [], _t: true }, ed.event.slug); else if (draft?.template_type) stop = editor(el, draft); else picker(); return () => stop();
 
   // 1. 뭐 할 각? 큰 묶음 다섯 개
