@@ -22,3 +22,6 @@ export const askGuest = slug => ask('누구로 갈까요?', html`<form id="g"><d
   f.onsubmit = async e => { e.preventDefault(); const v = val(); if (!/^\d{4}$/.test(v.pin)) return toast('PIN은 숫자 4자리예요'); done({ ...v, avatar: a }); };
   $('#old', s.body).onclick = async () => { const v = val(); if (!v.name || !/^\d{4}$/.test(v.pin)) return toast('참석할 때 쓴 닉네임과 PIN을 적고 눌러주세요'); try { const r = await store.claim(slug, v.name, v.pin); r.ok ? done({ claimed: true }) : toast(why(r.code)); } catch (x) { toast(why(x)); } };
 });
+
+// 관심, 채팅, 팟 올리기: 가입 없이 닉네임만 있으면 된다
+export async function who() { try { if (!store.me()) await store.updateMe({}); if (store.me()?.nickname === '각쟁이') return !!(await askName()); return !!store.me(); } catch (e) { toast(why(e)); return false; } }

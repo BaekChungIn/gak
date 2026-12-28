@@ -1,8 +1,8 @@
 // 데모 저장소: Supabase 없이도 모든 화면이 진짜처럼 돌아간다. 응답 모양은 get_invite() RPC와 똑같다.
-import { pick, rng } from '../util.js';
+import { pick, rng, opensAt } from '../util.js';
 import { makeDesign, SAY } from '../art/designs.js';
 import { keep, localUrl } from '../local.js';
-import { opensAt } from '../memory.js';
+import { setMine, kindOf } from '../kinds.js';
 import { inRegion } from '../regions.js';
 import { bindBoard } from '../art/board.js';
 const H = 36e5, iso = t => new Date(t).toISOString(), KEY = 'gak-demo-v4', SEEDED = /^(wine2712|minji27d|futsal27|yearend6|insp2gan|gdttsm20|openrn91|chick480|aftrprty|dicenite|bookpret)$/; // 전에 열어 둔 예시도 새 표지 문구로
@@ -56,6 +56,7 @@ export function create() {
   }
   const noti = n => { S.notis.unshift({ id: nid(), created_at: iso(Date.now()), ...n }); save(); notiSubs.forEach(f => f(S.notis[0])); };
   const canSee = e => host(e) || mine(e)?.status === 'going';
+  const closes = e => Math.min(+new Date(e.close_at || e.starts_at), +new Date(e.starts_at)), likes = e => (e.slug.charCodeAt(2) % 5) + ((S.likes ||= {})[e.slug] ? 1 : 0), chatSubs = new Map(), row = c => { const e = ev(c.slug), l = c.msgs[c.msgs.length - 1]; return { id: c.id, slug: c.slug, title: e.title, k: e.meta_json.k, ck: e.meta_json.ck, template_type: e.template_type, starts_at: e.starts_at, closes: iso(closes(e)), status: e.status, location_name: e.location_name, destination: e.meta_json.destination, host: host(e), name: c.name, avatar: c.avatar, guest: false, good: 8, bad: 0, last: l?.b, last_mine: l?.me, at: c.at, unread: !!c.unread, blocked: !!c.blocked }; };
   const mems = e => (S.mems ||= {})[e.id] ||= e.slug === 'yearend6' ? sample(e) : [];
   const sample = e => { const p = n => P(e).find(q => q.name === n), at0 = +new Date(e.starts_at), o = (kind, n, x, i = 0) => ({ id: nid(), kind, pid: p(n).id, name: n, mine: false, at: iso(at0 + 9e6 + i * 6e5), re: [], to: null, ...x }), me = mine(e).id; return [o('photo', '민지', { scene: 7, w: 600, h: 800, re: [{ p: p('하준').id, s: 'heart' }, { p: p('소민').id, s: 'heart' }, { p: p('도윤').id, s: 'beer' }] }), o('photo', '소민', { scene: 0, w: 600, h: 800 }, 1), o('photo', '도윤', { scene: 2, w: 600, h: 800 }, 2), o('photo', '하준', { scene: 9, w: 600, h: 800, re: [{ p: me, s: 'fire' }] }, 3), o('line', '민지', { content: '올해 제일 많이 웃은 날', sticker: 'heart', look: 'pink' }, 4), o('line', '하준', { content: '고기는 내가 다 구웠다', sticker: 'fire', look: 'butter' }, 5), o('line', '소민', { content: '내 노래 녹음한 사람 자수해', sticker: 'mic', look: 'sky' }, 6), o('letter', '민지', { content: '보라야, 올해 힘든 일 많았는데 매번 웃으면서 나와줘서 고마워.\n내년엔 우리 여행 가자. 이번엔 진짜로!', to: me, sticker: 'heart', look: 'pink' }, 7), o('letter', '도윤', { content: '다들 한 해 고생했어요. 내년에도 이 멤버 그대로 봐요. 다음 총무는 하준이.', sticker: 'star', look: 'sky' }, 8)]; };
   const payload = e => { const me = mine(e), mem = canSee(e), h = host(e), now = Date.now(), dev = !e.reveal_at || now >= +new Date(e.reveal_at); const ph = S.posts[e.id].filter(p => p.type === 'photo');
@@ -66,12 +67,18 @@ export function create() {
 
   const api = {
     mode: 'demo',
-    async init() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Date.now() - o.t < 12 * H) { S = o.S; id = o.id; S.events.forEach(e => { const c = e.cover; if (SEEDED.test(e.slug) && c?.d && SAY[c.d] && !c.say) { c.say = SAY[c.d][0]; c.it.forEach(i => { if (i.b === 'title') i.b = 'say'; }); bindBoard(c, e); } }); } } catch {} if (!S) seed(); timer ||= setInterval(() => document.hidden || bot(), 9000); },
+    async init() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Date.now() - o.t < 12 * H) { S = o.S; id = o.id; S.events.forEach(e => { const c = e.cover; if (SEEDED.test(e.slug) && c?.d && SAY[c.d] && !c.say) { c.say = SAY[c.d][0]; c.it.forEach(i => { if (i.b === 'title') i.b = 'say'; }); bindBoard(c, e); } }); } } catch {} if (!S) seed(); setMine(S.me.kinds); timer ||= setInterval(() => document.hidden || bot(), 9000); },
     reset() { try { localStorage.removeItem(KEY); Object.keys(localStorage).filter(k => k.startsWith('gak:')).forEach(k => localStorage.removeItem(k)); } catch {} photos.clear(); seed(); save(); },
     me: () => S.me.signed ? S.me : null,
     async login(how, o) { S.me.signed = true; S.me.guest = false; if (o?.nickname) S.me.nickname = o.nickname; save(); return S.me; }, async logout() { S.me.signed = false; save(); },
     async updateMe(p) { Object.assign(S.me, p); S.events.forEach(e => { const m = mine(e); if (m) { m.name = S.me.nickname; m.avatar = S.me.avatar; if (m.is_host) e.host = { ...e.host, nickname: m.name, avatar: m.avatar }; } }); save(); },
-    async feed({ region, template } = {}) { return structuredClone(S.events.filter(e => e.visibility === 'open' && ['open', 'closed'].includes(e.status) && +new Date(e.starts_at) > Date.now() - 18e5 && inRegion(e.region_tag, region) && (!template || e.template_type === template)).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))); },
+    async feed({ region, q, liked } = {}) { const W = String(q || '').toLowerCase().split(/\s+/).filter(Boolean), K = S.likes ||= {}; return structuredClone(S.events.filter(e => e.visibility === 'open' && ['open', 'closed'].includes(e.status) && (liked ? K[e.slug] : closes(e) > Date.now()) && inRegion(e.region_tag, region) && W.every(w => [e.title, e.location_name, e.region_tag, e.description, e.meta_json.destination, kindOf(e).name].join(' ').toLowerCase().includes(w))).sort((a, b) => closes(a) - closes(b)).map(e => ({ ...e, closes: iso(closes(e)), likes: likes(e), liked: !!K[e.slug], mine: host(e) }))); },
+    async pot(slug) { const e = ev(slug), c = Object.values(S.chats ||= {}).filter(q => q.slug === slug); return { open: e.visibility === 'open', closes: iso(closes(e)), closed: e.status !== 'open' || Date.now() >= closes(e), likes: likes(e), liked: !!(S.likes ||= {})[slug], chat: host(e) ? null : c[0]?.id || null, chats: host(e) ? c.length : null, unread: c.filter(q => q.unread).length }; },
+    async like(slug, on) { (S.likes ||= {})[slug] = on; save(); return likes(ev(slug)); }, async setDeadline(slug, at) { ev(slug).close_at = at || null; ping(slug); }, async saveKinds(L) { S.me.kinds = L; setMine(L); save(); },
+    async chats() { return structuredClone(Object.values(S.chats ||= {}).map(row).sort((a, b) => new Date(b.at) - new Date(a.at))); },
+    async chat(id) { const c = (S.chats ||= {})[id] || err('not_found'); c.unread = false; save(); return structuredClone({ ...row(c), msgs: c.msgs }); },
+    async sendChat({ slug, id: cid }, b) { S.chats ||= {}; let c = S.chats[cid] || Object.values(S.chats).find(q => q.slug === slug && !host(ev(slug))); if (!c) { const h = P(ev(slug)).find(p => p.is_host); c = { id: nid(), slug, name: h.name, avatar: h.avatar, msgs: [] }; S.chats[c.id] = c; } c.msgs.push({ id: id++, me: true, b, at: iso(Date.now()) }); c.at = iso(Date.now()); save(); chatSubs.get(c.id)?.forEach(f => f()); setTimeout(() => { c.msgs.push({ id: id++, me: false, b: pick(['네 아직 자리 있어요', '10분 전에 만나요!', '좋아요, 같이 가요', '잠시만요, 확인하고 알려드릴게요']), at: iso(Date.now()) }); c.at = iso(Date.now()); c.unread = true; save(); chatSubs.get(c.id)?.forEach(f => f()); }, 2200); return c.id; },
+    async blockChat(id) { S.chats[id].blocked = true; save(); }, onChat(id, f) { if (!chatSubs.has(id)) chatSubs.set(id, new Set()); chatSubs.get(id).add(f); return () => chatSubs.get(id)?.delete(f); },
     async invite(slug) { const e = S.events.find(q => q.slug === slug); return e ? payload(e) : null; },
     // 가는 길 데모: 친구들이 사방에서 천천히 다가온다
     async way(slug) { const e = ev(slug), me = mine(e); if (me?.status !== 'going') err('not_member'); const s = +new Date(e.starts_at), n = Date.now(), open = e.status !== 'canceled' && n > s - 72e5 && n < s + 36e5, g = S.priv[e.id].geo ?? (host(e) && !SEEDED.test(slug) ? null : { a: 37.5446, o: 127.0559, n: e.location_name }), W = S.way ||= {}, my = W[e.id];

@@ -8,11 +8,12 @@ async function commons(s) {
   const p = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: '30', gsrsearch: `filetype:bitmap ${EN[s] || s}`, prop: 'imageinfo', iiprop: 'url|size|mime|extmetadata', iiextmetadatafilter: 'Artist|LicenseShortName', iiurlwidth: '500' }), d = await (await fetch('https://commons.wikimedia.org/w/api.php?' + p)).json(), tx = v => new DOMParser().parseFromString(String(v || ''), 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
   return { from: '위키미디어 공용', items: Object.values(d.query?.pages || {}).sort((a, b) => a.index - b.index).map(g => ({ g, i: g.imageinfo?.[0] })).filter(({ i }) => i?.thumburl && /^image\/(jpeg|png|webp)$/.test(i.mime) && i.width >= 600).map(({ g, i }) => ({ thumb: i.thumburl, full: i.responsiveUrls?.['2'] || i.thumburl, w: i.width, h: i.height, by: [tx(i.extmetadata?.Artist?.value).slice(0, 40) || '위키미디어 공용', tx(i.extmetadata?.LicenseShortName?.value)].filter(Boolean).join(', '), link: i.descriptionurl, alt: String(g.title || '').replace(/^File:|\.\w+$/g, '') })) };
 }
+import { setMine } from '../kinds.js';
 export function create(CFG) {
   let sb, user = null, me = null; const ids = new Map(), signed = new Map(), mark = () => { try { localStorage.setItem('gak:login-back', JSON.stringify({ t: Date.now(), h: location.hash })); } catch {} }; // 로그인하고 보던 화면으로 돌아오기
   const rpc = async (f, a) => { const { data, error } = await sb.rpc(f, a); if (error) throw new Error(!user && (error.code === '42501' || /permission denied/.test(error.message)) ? 'need_login' : error.message || error.code); return data; };
   const chk = r => { if (r.error) throw new Error(r.error.message); return r.data; };
-  const loadMe = async () => { if (!user) return me = null; const [a, b] = await Promise.all([sb.from('profiles').select('*').eq('id', user.id).maybeSingle(), sb.from('profile_private').select('*').eq('id', user.id).maybeSingle()]); const p = a.data || {}, q = b.data || {}; return me = { id: user.id, nickname: p.nickname || '각쟁이', avatar: p.avatar || 'gamza', guest: !!user.is_anonymous, fresh: !user.is_anonymous && (p.nickname || '각쟁이') === '각쟁이' || !user.is_anonymous && !!user.created_at && Date.now() - Date.parse(user.created_at) < 9e5 && !named(), attended: p.attended_count || 0, noshow: p.noshow_count || 0, gender: q.gender, birth_year: q.birth_year, bank_info: q.bank_info || '', toss_link: q.toss_link || '', kakaopay_link: q.kakaopay_link || '' }; };
+  const loadMe = async () => { if (!user) return me = null; const [a, b] = await Promise.all([sb.from('profiles').select('*').eq('id', user.id).maybeSingle(), sb.from('profile_private').select('*').eq('id', user.id).maybeSingle()]); const p = a.data || {}, q = b.data || {}; setMine(q.kinds); return me = { id: user.id, nickname: p.nickname || '각쟁이', avatar: p.avatar || 'gamza', guest: !!user.is_anonymous, fresh: !user.is_anonymous && (p.nickname || '각쟁이') === '각쟁이' || !user.is_anonymous && !!user.created_at && Date.now() - Date.parse(user.created_at) < 9e5 && !named(), attended: p.attended_count || 0, noshow: p.noshow_count || 0, gender: q.gender, birth_year: q.birth_year, bank_info: q.bank_info || '', toss_link: q.toss_link || '', kakaopay_link: q.kakaopay_link || '', kinds: q.kinds || [] }; };
   const named = () => { try { return localStorage.getItem('gak:named') === user.id; } catch { return true; } };
   const guest = async () => { if (user) return; user = chk(await sb.auth.signInAnonymously()).user; await loadMe(); };
   const here = () => location.origin + location.pathname;
@@ -22,6 +23,7 @@ export function create(CFG) {
     async init() {
       const createClient = await sdk(); sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: 'pkce' } });
       const q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), dup = q.get('error_code') === 'identity_already_exists';
+      fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseKey } }).then(r => r.json()).then(d => { if (d?.external) CFG.login.kakao = !!d.external.kakao; }).catch(() => {}); // 카카오 로그인을 켜면 버튼이 저절로 생긴다
       user = (await sb.auth.getSession()).data.session?.user || null; await loadMe(); sb.auth.onAuthStateChange((_, s) => { const n = s?.user || null; if (n?.id !== user?.id || n?.is_anonymous !== user?.is_anonymous) { user = n; setTimeout(loadMe); } });
       if (dup) { history.replaceState(null, '', here()); await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: here() } }); } // 이미 가입한 카카오 계정이면 그 계정으로 로그인
     },
@@ -34,7 +36,11 @@ export function create(CFG) {
     },
     async logout() { await sb.auth.signOut(); user = me = null; },
     async updateMe(p) { await guest(); await rpc('set_profile', { p }); if (p.nickname) try { localStorage.setItem('gak:named', user.id); } catch {} await loadMe(); },
-    feed: ({ region, template } = {}) => rpc('get_feed', { p_region: region || null, p_template: template || null }),
+    feed: ({ region, template, q, liked } = {}) => rpc('get_feed', { p_region: region || null, p_template: template || null, p_q: q || null, p_liked: !!liked }),
+    // 팟 찾기: 마감, 관심, 채팅
+    pot: s => rpc('get_pot', { p_slug: s }), async like(s, on) { await guest(); return rpc('like_event', { p_slug: s, p_on: on }); }, setDeadline: (s, at) => rpc('set_deadline', { p_slug: s, p_at: at || null }), async saveKinds(L) { await guest(); await rpc('save_kinds', { p: L }); me.kinds = L; setMine(L); },
+    async chats() { return user ? rpc('my_chats') : []; }, chat: id => rpc('get_chat', { p_chat: id }), async sendChat({ slug, id }, b) { await guest(); return rpc('send_chat', { p_body: b, p_slug: id ? null : slug, p_chat: id || null }); }, blockChat: (id, why) => rpc('block_chat', { p_chat: id, p_reason: why || null }),
+    onChat(id, f) { const ch = sb.channel('chat:' + id).on('broadcast', { event: 'gak' }, () => f()).subscribe(); return () => sb.removeChannel(ch); },
     async invite(slug) { const d = await rpc('get_invite', { p_slug: slug }); if (d) ids.set(slug, d.event.id); return d; },
     async tickets() { return user ? rpc('my_events') : []; },
     async create(d) { await guest(); return rpc('create_event', { p: d }); }, update: (s, p) => rpc('update_event', { p_slug: s, p }),

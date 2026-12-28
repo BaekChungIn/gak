@@ -4,7 +4,7 @@ import { store, why } from './store/index.js';
 import { av } from './ui.js';
 import { mk, img, F, domFont, fontsReady } from './art/engine.js';
 import { saveFile } from './share.js';
-export const opensAt = e => e.status === 'completed' ? Math.min(Date.now(), +new Date(e.ends_at || +new Date(e.starts_at) + 3 * 36e5)) : +new Date(e.ends_at || +new Date(e.starts_at) + 3 * 36e5);
+export { opensAt } from './util.js';
 export const STK = ['heart', 'fire', 'star', 'beer', 'cake', 'cherry', 'gak', 'gamza', 'cat', 'raccoon', 'duck', 'capy', 'tofu', 'mic', 'dice', 'ramen', 'pigeon', 'tissue'];
 const RE = ['heart', 'fire', 'star', 'gak', 'tofu', 'tissue'];
 export const PAPER = { pink: ['#ffd3e3', '#4d0f2a'], butter: ['#ffeeb0', '#40330a'], sky: ['#cbe4ff', '#0d2d54'], mint: ['#c9f1da', '#0c3d25'], lilac: ['#dfd4ff', '#2d1b60'], milk: ['#f4f1ea', '#26221c'] };

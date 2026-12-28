@@ -34,9 +34,15 @@ export const KINDS = [
   K('sauna', 'season', 'party', '등산·사우나', '올라갔다 내려와서 지지기', '산 갔다 사우나 갈 각', 6, 'capy', 'fcapy', [['course', '코스', '관악산 초보 코스, 2시간'], ['after', '끝나고', ['막걸리에 파전', '사우나', '바로 집']]], { polls: [] }),
 ];
 const BY = Object.fromEntries(KINDS.map(k => [k.id, k])), OLD = { taxi: 'taxi', openrun: 'openrun', game: 'tag', sports: 'sport', fan: 'match', split: 'deliv', party: 'home' };
-export const kindBy = id => BY[id];
+// 직접 만든 팟 종류: { n 이름, i 그림, f: [{ n 칸 이름, o: [고를 것] }] }. 초대장마다 통째로 적어 둬서 받은 사람에게도 똑같이 보인다
+export const ICONS = ['heart', 'star', 'fire', 'bow', 'cake', 'cherry', 'coffee', 'ramen', 'fries', 'fish', 'beer', 'soju', 'wine', 'book', 'note', 'laptop', 'camera', 'mic', 'stick', 'dice', 'lock', 'disco', 'ball', 'base', 'tent', 'taxi', 'bus', 'house', 'cat', 'raccoon', 'duck', 'capy', 'tofu', 'gamza', 'chick', 'pigeon', 'snail', 'sheep', 'gimbap', 'tissue', 'coin'];
+const cut = (v, n) => String(v ?? '').replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, n);
+export const cleanKind = c => { const n = cut(c?.n, 14); return n ? { n, i: ICONS.includes(c.i) ? c.i : 'heart', f: (Array.isArray(c.f) ? c.f : []).slice(0, 6).map(q => ({ n: cut(q?.n, 14), o: (Array.isArray(q?.o) ? q.o : []).slice(0, 6).map(v => cut(v, 14)).filter(Boolean) })).filter(q => q.n) } : null; };
+const custom = c => { const k = cleanKind(c); return k && { id: 'my', cat: 'my', base: 'party', name: k.n, desc: k.f.length ? k.f.map(q => q.n).join(', ') : '내가 만든 팟', title: `${k.n} 할 사람`, max: 6, icon: k.i, design: KINDS.find(q => q.icon === k.i)?.design || 'fdice', f: k.f.map((q, i) => ['c' + i, q.n, q.o.length ? q.o : '']), polls: [], ck: k }; };
+let MINE = []; export const setMine = L => { MINE = (Array.isArray(L) ? L : []).map(cleanKind).filter(Boolean); }; export const mine = () => MINE;
+export const kindBy = id => /^my:\d+$/.test(id || '') ? custom(MINE[+id.slice(3)]) || BY.home : BY[id];
 // 예전에 만든 초대장처럼 종류가 안 적혀 있으면 큰 기능으로 짐작한다. 남이 적은 값이라 목록에 있는 것만 받는다
-export const kindOf = e => { const k = Object.hasOwn(BY, e?.meta_json?.k || '') ? BY[e.meta_json.k] : null; return k && k.base === e.template_type ? k : BY[OLD[e?.template_type]] || BY.home; };
+export const kindOf = e => { if (e?.meta_json?.k === 'my') { const c = custom(e.meta_json.ck); if (c) return c; } const k = Object.hasOwn(BY, e?.meta_json?.k || '') ? BY[e.meta_json.k] : null; return k && k.base === e.template_type ? k : BY[OLD[e?.template_type]] || BY.home; };
 export const rowsOf = e => { const k = e?.meta_json?.k ? kindOf(e) : null, q = e?.meta_json?.q || {}; return k ? k.f.map(([a, n]) => [n, String(q[a] ?? '').trim().slice(0, 40)]).filter(r => r[1]) : []; };
 export const brings = e => !!(e?.meta_json?.k && kindOf(e).bring);
 
