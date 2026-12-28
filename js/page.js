@@ -81,7 +81,7 @@ export const XI = ['cake', 'beer', 'soju', 'wine', 'coffee', 'ramen', 'chick', '
 export const xRows = e => (Array.isArray(e.meta_json?.x) ? e.meta_json.x : []).filter(r => r && (r.a || r.b)).slice(0, 8).map(r => ({ i: XI.includes(r.i) ? r.i : 'gamza', a: String(r.a || '').slice(0, 30), b: String(r.b || '').slice(0, 120), u: /^https:\/\/[^\s"'<>]+$/.test(r.u || '') ? r.u : '' }));
 export const RSET = [[['gak', '각!'], ['snail', '각 재는 중'], ['pigeon', '각 안 나옴']], [['heart', '갈게!'], ['dice', '고민 중'], ['tissue', '못 가']], [['beer', '콜'], ['coffee', '글쎄'], ['house', '집콕']], [['fire', '무조건'], ['cat', '봐서'], ['gamza', '다음에']]];
 export const rsvp = e => { const q = e.meta_json?.rs || {}, s = RSET[q.i] || RSET[0], n = Array.isArray(q.n) ? q.n : []; return ['going', 'maybe', 'declined'].map((k, i) => [k, s[i][0], String(n[i] || '').trim().slice(0, 8) || s[i][1]]); };
-export const PARTS = [['facts', '기본 정보'], ['who', '누가 와?'], ['place', '자세한 주소'], ['spec', '챙길 것, 팀'], ['polls', '투표'], ['talk', '톡']];
+export const PARTS = [['facts', '기본 정보'], ['who', '누가 와?'], ['place', '자세한 주소'], ['kind', '팟 정보, 가져올 것'], ['spec', '챙길 것, 팀'], ['polls', '투표'], ['talk', '톡']];
 export const order = e => { const K = PARTS.map(p => p[0]), o = Array.isArray(e.meta_json?.ord) ? [...new Set(e.meta_json.ord)].filter(k => K.includes(k)) : []; return [...o, ...K.filter(k => !o.includes(k))]; };
 export const hidden = (e, k) => ['who', 'talk'].includes(k) && Array.isArray(e.meta_json?.hide) && e.meta_json.hide.includes(k);
 export const hostName = e => String(e.meta_json?.by || '').trim().slice(0, 16) || e.host?.nickname || '친구';

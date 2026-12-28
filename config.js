@@ -5,6 +5,6 @@ export const CFG = {
   supabaseKey: 'sb_publishable_QaKSMw9mTLk2vxES2hPoDQ_MSo-LyVG',            // Publishable key (sb_publishable_...). 공개돼도 되는 키. service_role 키는 절대 넣지 말 것
   siteUrl: '',                // 배포 주소. 비우면 현재 주소 사용
   login: { kakao: false, email: true }, // 카카오 키를 넣으면 { kakao: true, email: false }
-  kakaoJsKey: '',             // 카카오 JavaScript 키. 넣으면 카톡 공유가 버튼 달린 카드로 나간다
+  kakaoJsKey: '',             // 카카오 JavaScript 키 (공개돼도 되는 키). 넣으면 가는 길 지도가 카카오맵으로 바뀌고, 카톡 공유가 버튼 달린 카드로 나간다
   vapidPublicKey: '',         // 웹 푸시 공개키 (docs/setup.md 참고)
 };

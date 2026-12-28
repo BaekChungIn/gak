@@ -9,7 +9,7 @@ import { palVars, av } from './ui.js';
 [['https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css'], ['https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css']].forEach(([h]) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = fontsReset; document.head.append(l); });
 
 // 주소: 배포판은 /e/슬러그, 데모와 깃허브 페이지는 #e-슬러그
-const HASH = !CFG.supabaseUrl || CFG.hash || /\.github\.io$/.test(location.hostname); const SUB = ['settle', 'film'];
+const HASH = !CFG.supabaseUrl || CFG.hash || /\.github\.io$/.test(location.hostname); const SUB = ['settle', 'film', 'way'];
 function parse() {
   const p = HASH ? location.hash.slice(1).split('-') : location.pathname.split('/').filter(Boolean);
   if (p[0] === 'e' && p[1]) return { name: SUB.includes(p[2]) ? p[2] : 'invite', slug: p[1] }; if (p[0] === 's' && p[1]) return { name: 'safe', token: p[1] }; if (p[0] === 'n' && p[1]) return { name: 'n1', code: p[1] };
@@ -22,7 +22,7 @@ export function back(fallback = '/') { closeSheet(); if (history.state?.n > 0) h
 addEventListener('popstate', () => { if ((history.state?.n ?? 1e9) < at && popOver()) return history.pushState({ n: at }, '', here); // 뒤로가기: 위에 뜬 화면이 있으면 그것만 닫고 제자리
   closeSheet(); SC[at] = scrollY; if (history.state) at = history.state.n || 0; else { at++; SC[at] = 0; history.replaceState({ n: at }, ''); } render(); });
 addEventListener('hashchange', () => { const r = parse(); if (JSON.stringify(r) !== JSON.stringify(cur)) render(); });
-const load = { home: () => import('./screens/home.js'), create: () => import('./screens/create.js'), my: () => import('./screens/my.js'), invite: () => import('./screens/invite.js'), settle: () => import('./screens/settle.js'), film: () => import('./screens/film.js'), safe: () => import('./screens/safe.js'), n1: () => import('./screens/nbang.js') };
+const load = { home: () => import('./screens/home.js'), create: () => import('./screens/create.js'), my: () => import('./screens/my.js'), invite: () => import('./screens/invite.js'), settle: () => import('./screens/settle.js'), film: () => import('./screens/film.js'), way: () => import('./screens/way.js'), safe: () => import('./screens/safe.js'), n1: () => import('./screens/nbang.js') };
 async function render() {
   const id = ++busy, r = parse(), src = go.cover; go.cover = null; let mod, data;
   try { mod = await load[r.name](); data = await mod.load?.(r); } catch (e) { console.error(e); data = null; toast('연결이 불안해요. 다시 열어주세요'); if (!mod) return; }
@@ -40,7 +40,7 @@ export async function dock(name = cur?.name) {
 // 알림
 export async function openNotis() {
   const L = await store.notis(); const icon = { pending: 'duck', going: 'gamza', settle: 'soju', film: 'cat', poke: 'fire', approved: 'gamza', notice: 'mic', paid: 'gamza', promoted: 'tofu', changed: 'snail', canceled: 'snail' };
-  const s = sheet({ title: '알림', body: L.length ? html`<ul class="ppl">${L.map(n => html`<li><button class="row grow" data-n="${n.slug || ''}" style="text-align:left;min-height:52px">${av(icon[n.kind] || 'gamza')}<span class="grow"><strong>${n.title}</strong><small>${n.body || ''}</small></span><small class="sub" style="flex:none">${fmt.ago(n.created_at)}</small></button></li>`)}</ul>` : html`<div class="empty"><h3>아직 조용해요</h3><p>참석, 정산, 콕 찌르기 소식이 여기 모여요.</p></div>` });
+  const s = sheet({ title: '알림', body: L.length ? html`<ul class="ppl">${L.map(n => html`<li><button class="row grow" data-n="${n.slug ? n.slug + (n.kind === 'soon' ? '/way' : '') : ''}" style="text-align:left;min-height:52px">${av(icon[n.kind] || 'gamza')}<span class="grow"><strong>${n.title}</strong><small>${n.body || ''}</small></span><small class="sub" style="flex:none">${fmt.ago(n.created_at)}</small></button></li>`)}</ul>` : html`<div class="empty"><h3>아직 조용해요</h3><p>참석, 정산, 콕 찌르기 소식이 여기 모여요.</p></div>` });
   s.body.onclick = e => { const b = e.target.closest('[data-n]'); if (b?.dataset.n) { s.close(); go('/e/' + b.dataset.n); } }; store.readNotis(); $('.dot')?.remove();
 }
 (async () => {

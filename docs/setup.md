@@ -79,3 +79,14 @@ siteUrl: 'https://baekchungin.github.io/gak',
 ## 7. 아직 없는 것 (계약이나 심사가 필요)
 
 통신사 PASS 본인인증, 노쇼 보증금 결제(PG), 오픈뱅킹 자동 입금 확인, 카카오 알림톡, 풋살장 예약 연동.
+
+
+## 카카오맵 켜기 (가는 길 지도)
+
+키가 없어도 오픈스트리트맵으로 동작합니다. 카카오맵으로 바꾸려면:
+
+1. https://developers.kakao.com 에서 앱을 만들고, [카카오맵] > [사용 설정]의 상태를 ON으로 바꿉니다.
+2. [앱] > [플랫폼 키] > [JavaScript 키] > [JavaScript SDK 도메인]에 `https://baekchungin.github.io` 를 등록합니다.
+3. `gh-pages` 브랜치의 `config.js`에서 `kakaoJsKey: ''` 따옴표 안에 JavaScript 키를 넣고 저장합니다.
+
+JavaScript 키는 웹 페이지에 공개되는 키라서 등록한 도메인에서만 동작합니다. REST API 키와 어드민 키는 넣지 마세요.

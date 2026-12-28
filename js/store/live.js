@@ -48,6 +48,7 @@ export function create(CFG) {
     saveRound: (s, r) => rpc('save_round', { p_slug: s, p: { ...r, shares: r.shares.map(x => ({ participant_id: x.pid, amount: x.amount })) } }), delRound: (_, id) => rpc('delete_round', { p_id: id }),
     paid: (_, id, on = true) => rpc('claim_paid', { p_share: id, p_paid: on }), confirm: (_, id, ok = true) => rpc('confirm_paid', { p_share: id, p_ok: ok }),
     safety: (s, car, arrived = false) => rpc('make_safety_link', { p_slug: s, p_car: car || null, p_arrived: arrived }), safe: t => rpc('get_safety_link', { p_token: t }),
+    way: s => rpc('get_way', { p_slug: s }), shareWay: (s, p) => rpc('share_way', { p_slug: s, p }), stopWay: s => rpc('stop_way', { p_slug: s }), setMeet: (s, p) => rpc('set_meet', { p_slug: s, p }),
     async report(s, reason, detail, target, block) { await guest(); return rpc('report_event', { p_slug: s, p_reason: reason, p_detail: detail || null, p_target: target || null, p_block: !!block }); },
     async cover(blob) { const ext = { 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[blob.type] || 'jpg', path = `${user.id}/${uuid()}.${ext}`; chk(await sb.storage.from('covers').upload(path, blob, { contentType: blob.type })); return sb.storage.from('covers').getPublicUrl(path).data.publicUrl; },
     // 핀 링크, 검색어, 고른 사진을 서버 도우미(pics)에게 맡긴다
