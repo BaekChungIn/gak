@@ -2,7 +2,7 @@
 import { $, $$, set, node, html, raw, svg, I, fmt, toast, sheet, buzz, clamp, over, reduced } from './util.js';
 import { store, why } from './store/index.js';
 import { av } from './ui.js';
-import { mk, img, F, domFont, fontsReady } from './art/engine.js';
+import { mk, img, F, fontsReady } from './art/engine.js';
 import { saveFile } from './share.js';
 export { opensAt } from './util.js';
 export const STK = ['heart', 'fire', 'star', 'beer', 'cake', 'cherry', 'gak', 'gamza', 'cat', 'raccoon', 'duck', 'capy', 'tofu', 'mic', 'dice', 'ramen', 'pigeon', 'tissue'];
@@ -28,12 +28,12 @@ function wire(s, st, box) {
   s.body.addEventListener('click', q => { const b = q.target.closest('[data-s],[data-l]'); if (!b) return; buzz(6); if (b.dataset.s) { st.sticker = st.sticker === b.dataset.s ? null : b.dataset.s; $$('[data-s]', s.body).forEach(x => x.setAttribute('aria-pressed', x.dataset.s === st.sticker)); const o = $('.stk', box); o?.remove(); if (st.sticker) box.prepend(node(stk(st.sticker, 60))); } else { st.look = b.dataset.l; $$('[data-l]', s.body).forEach(x => x.setAttribute('aria-pressed', x === b)); box.style.cssText = paper(st.look); } });
 }
 export function writeLine(d, done) {
-  domFont('pen'); const o = d.items.find(m => m.mine && m.kind === 'line'), st = { sticker: o ? o.sticker : 'heart', look: o?.look || 'pink' };
+  const o = d.items.find(m => m.mine && m.kind === 'line'), st = { sticker: o ? o.sticker : 'heart', look: o?.look || 'pink' };
   const s = sheet({ title: '오늘을 한 줄로', body: html`<form><div class="nt big" style="${raw(paper(st.look))}">${stk(st.sticker, 60)}<textarea maxlength="60" rows="2" placeholder="올해 제일 많이 웃은 날" aria-label="한줄평">${o?.content || ''}</textarea></div>${pickers(st.sticker, st.look)}<button class="btn">${o ? '고치기' : '남기기'}</button></form>` });
   wire(s, st, $('.nt', s.body)); $('form', s.body).onsubmit = async q => { q.preventDefault(); const c = $('textarea', s.body).value.trim(), b = $('.btn', s.body); if (!c && !st.sticker) return toast('한마디나 이모티콘을 골라주세요'); b.disabled = true; try { await store.keepMemory(d.event.slug, { kind: 'line', content: c, ...st }); s.close(); buzz(14); done(); } catch (x) { b.disabled = false; toast(why(x)); } };
 }
 export function writeLetter(d, done, to) {
-  domFont('pen'); const L = d.people.filter(p => p.id !== d.me.id), st = { sticker: 'heart', look: 'milk', to: to || null };
+  const L = d.people.filter(p => p.id !== d.me.id), st = { sticker: 'heart', look: 'milk', to: to || null };
   const s = sheet({ title: '편지 쓰기', body: html`<form><div class="chips tos">${[{ id: '', name: '모두에게' }, ...L].map(p => html`<button type="button" class="chip" data-t="${p.id}" aria-pressed="${(st.to || '') === p.id}">${p.id ? av(p.avatar) : ''}${p.name}</button>`)}</div><div class="lp wr" style="${raw(paper(st.look))}">${stk(st.sticker, 60)}<textarea maxlength="1000" placeholder="오늘 고마웠던 일, 못 한 말" aria-label="편지"></textarea></div><p class="sub tn"></p>${pickers(st.sticker, st.look)}<button class="btn">봉투에 넣기</button></form>` });
   const tell = () => { const p = L.find(q => q.id === st.to); $('.tn', s.body).textContent = p ? `${p.name}님만 읽을 수 있어요` : '모임에 온 사람 모두가 읽어요'; }; tell(); wire(s, st, $('.lp', s.body));
   s.body.addEventListener('click', q => { const b = q.target.closest('[data-t]'); if (!b) return; st.to = b.dataset.t || null; $$('[data-t]', s.body).forEach(x => x.setAttribute('aria-pressed', x === b)); tell(); });
@@ -54,7 +54,7 @@ export function draw4(c, o) {
   g.s.forEach(([a, b, w, h], i) => { const p = o.p[i]; x.save(); x.beginPath(); x.rect(a, b, w, h); x.clip(); x.fillStyle = 'rgba(128,128,128,.28)'; x.fillRect(a, b, w, h); if (p?.b) { const W = p.b.width || p.b.naturalWidth, H = p.b.height || p.b.naturalHeight, k = Math.max(w / W, h / H); x.imageSmoothingQuality = 'high'; x.drawImage(p.b, a - (W * k - w) * p.x, b - (H * k - h) * p.y, W * k, H * k); if (o.bw) { x.globalCompositeOperation = 'saturation'; x.fillStyle = '#808080'; x.fillRect(a, b, w, h); } } else { x.strokeStyle = f[2]; x.globalAlpha = .7; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(a + w / 2 - 38, b + h / 2); x.lineTo(a + w / 2 + 38, b + h / 2); x.moveTo(a + w / 2, b + h / 2 - 38); x.lineTo(a + w / 2, b + h / 2 + 38); x.stroke(); } x.restore(); });
   if (o.dc) { const m = img(new URL(`art/h/${o.dc}.webp`, document.baseURI).href); if (m.ok) { const S = o.ly === 'strip' ? [[.1, .013, 210, -16], [.9, .447, 230, 14], [.1, .665, 190, -10], [.88, .897, 230, 12]] : [[.075, .035, 270, -16], [.925, .45, 280, 14], [.08, .88, 260, -12]]; S.forEach(([a, b, z, r]) => { x.save(); x.translate(a * g.W, b * g.H + 40); x.rotate(r * Math.PI / 180); x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 22; x.shadowOffsetY = 10; x.drawImage(m.el, -z / 2, -z / 2, z, z); x.restore(); }); } }
   x.fillStyle = f[2]; x.textAlign = 'center'; if (f[0] === 'check') { x.save(); x.fillStyle = '#fff'; const w = Math.min(g.W * .82, 760); x.beginPath(); x.roundRect?.(g.W / 2 - w / 2, g.t - 62, w, 142, 71); x.fill(); x.restore(); }
-  let z = 62; const t = o.t || ''; x.font = `400 ${z}px ${F.pen}`; while (z > 30 && x.measureText(t).width > g.W * .74) x.font = `400 ${--z}px ${F.pen}`; x.fillText(t, g.W / 2, g.t + 8); x.globalAlpha = .75; x.font = `600 30px ${F.ui}`; x.fillText(o.dt, g.W / 2, g.t + 56); x.globalAlpha = 1;
+  let z = 46; const t = o.t || ''; x.font = `600 ${z}px ${F.ui}`; while (z > 26 && x.measureText(t).width > g.W * .74) x.font = `600 ${--z}px ${F.ui}`; x.fillText(t, g.W / 2, g.t + 8); x.globalAlpha = .75; x.font = `400 28px ${F.ui}`; x.fillText(o.dt, g.W / 2, g.t + 56); x.globalAlpha = 1;
 }
 export async function four(d, L, give) {
   const o = { ly: 'strip', f: 'black', dc: '', bw: false, t: d.event.title, dt: ((q) => `${q.getFullYear()}.${String(q.getMonth() + 1).padStart(2, '0')}.${String(q.getDate()).padStart(2, '0')}`)(new Date(d.event.starts_at)), p: [] };
@@ -62,11 +62,11 @@ export async function four(d, L, give) {
   document.body.append(w); const c = $('canvas', w), V = $('.f4v', w); let dead = false, slot = 0; const close = () => { if (dead) return; dead = true; w.classList.remove('on'); setTimeout(() => w.remove(), 320); }; over(w, close); requestAnimationFrame(() => requestAnimationFrame(() => w.classList.add('on')));
   const fit = () => { const g = GEO[o.ly], a = V.clientHeight - 8, b = V.clientWidth - 40, k = Math.min(a / g.H, b / g.W); c.style.width = g.W * k + 'px'; c.style.height = g.H * k + 'px'; };
   const paint = () => { draw4(c, o); fit(); $$('[data-ly]', w).forEach(b => b.setAttribute('aria-pressed', b.dataset.ly === o.ly)); $$('[data-fr]', w).forEach(b => b.setAttribute('aria-pressed', b.dataset.fr === o.f)); $$('[data-dc]', w).forEach(b => b.setAttribute('aria-pressed', b.dataset.dc === o.dc)); $('[data-bw]', w).setAttribute('aria-pressed', o.bw); $('#ok', w).disabled = o.p.filter(p => p?.b).length < 4; };
-  paint(); fontsReady([['pen', o.t]]).then(() => !dead && paint());
+  paint(); fontsReady([['uis', o.t]]).then(() => !dead && paint());
   const small = async f => { const b = await open(f), W = b.width || b.naturalWidth, H = b.height || b.naturalHeight, z = Math.min(1, 1500 / Math.max(W, H)), k = mk(W * z, H * z); k.getContext('2d').drawImage(b, 0, 0, k.width, k.height); return { b: k, x: .5, y: .42 }; };
   for (const [i, f] of L.entries()) { try { o.p[i] = await small(f); if (dead) return; paint(); } catch { toast('못 여는 사진이 있어요'); } }
   $('#one', w).onchange = async q => { const f = q.target.files[0]; q.target.value = ''; if (!f) return; try { o.p[slot] = await small(f); paint(); } catch { toast('이 사진은 못 열었어요'); } };
-  $('.in', w).oninput = q => { o.t = q.target.value; paint(); fontsReady([['pen', o.t]]).then(() => !dead && paint()); };
+  $('.in', w).oninput = q => { o.t = q.target.value; paint(); fontsReady([['uis', o.t]]).then(() => !dead && paint()); };
   let pt = null; const at = q => { const r = c.getBoundingClientRect(), g = GEO[o.ly], X = (q.clientX - r.left) / r.width * g.W, Y = (q.clientY - r.top) / r.height * g.H; return g.s.findIndex(([a, b, m, h]) => X >= a && X <= a + m && Y >= b && Y <= b + h); };
   c.onpointerdown = q => { const i = at(q); if (i < 0) return; c.setPointerCapture(q.pointerId); pt = { i, x: q.clientX, y: q.clientY, mv: 0, o: o.p[i] ? { ...o.p[i] } : null }; };
   c.onpointermove = q => { if (!pt) return; const dx = q.clientX - pt.x, dy = q.clientY - pt.y; pt.mv = Math.max(pt.mv, Math.hypot(dx, dy)); const p = o.p[pt.i]; if (pt.mv < 6 || !p) return; const g = GEO[o.ly], [, , sw, sh] = g.s[pt.i], W = p.b.width, H = p.b.height, k = Math.max(sw / W, sh / H), u = g.W / c.clientWidth, ox = W * k - sw, oy = H * k - sh; if (ox > 1) p.x = clamp(pt.o.x - dx * u / ox, 0, 1); if (oy > 1) p.y = clamp(pt.o.y - dy * u / oy, 0, 1); draw4(c, o); };
@@ -89,7 +89,7 @@ const pop = (k, b) => { const r = b.getBoundingClientRect(); for (let i = 0; i <
 
 // ── 편지 열기: 봉투가 열리고 종이가 올라온다 ──
 export function openLetter(d, m, done) {
-  domFont('pen'); const to = d.people.find(p => p.id === m.to), forMe = m.to === d.me.id;
+  const to = d.people.find(p => p.id === m.to), forMe = m.to === d.me.id;
   const w = node(html`<div class="ltr" style="${raw(paper(m.look))}"><button class="ib x" aria-label="닫기">${raw(I.x)}</button><div class="lev"><i class="bk"></i><article class="lp"><p class="to">${to ? `${to.name}에게` : '모두에게'}</p><div class="tx">${m.content}</div><p class="fr">${m.name}</p>${stk(m.sticker, 64)}</article><i class="ft"></i><i class="fp"></i></div><div class="la">${forMe ? html`<button class="btn sm" data-a="re">답장 쓰기</button>` : ''}${m.mine || forMe ? html`<button class="btn sm line" data-a="rm">지우기</button>` : ''}</div></div>`);
   document.body.append(w); const close = () => { w.classList.remove('on'); setTimeout(() => w.remove(), 320); }; over(w, close); requestAnimationFrame(() => requestAnimationFrame(() => { w.classList.add('on'); setTimeout(() => { w.classList.add('op'); buzz([8, 60, 12]); }, reduced() ? 0 : 420); setTimeout(() => w.classList.add('rd'), reduced() ? 0 : 1250); }));
   w.onclick = async q => { const a = q.target.closest('[data-a]')?.dataset.a; if (q.target === w || q.target.closest('.x')) return close(); if (a === 're') { close(); writeLetter(d, done, m.pid); } if (a === 'rm') { const s = sheet({ title: '편지를 지울까요?', body: html`<p class="sub" style="margin-bottom:14px">${m.to ? '보낸 사람과 받은 사람 모두에게서' : '모두에게서'} 사라지고 되돌릴 수 없어요.</p><button class="btn" id="y">지우기</button>` }); $('#y', s.body).onclick = async () => { s.close(); try { await store.dropMemory(d.event.slug, m); close(); done(); } catch (x) { toast(why(x)); } }; } };

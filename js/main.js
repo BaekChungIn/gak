@@ -1,12 +1,12 @@
 // 시작점: 폰트 → 저장소 → 화면 전환
 import { CFG } from '../config.js';
-import { $, set, html, raw, I, node, sheet, closeSheet, popOver, toast, fmt, until, reduced } from './util.js';
+import { $, $$, set, html, raw, I, TI, node, sheet, closeSheet, popOver, toast, fmt, until, reduced, buzz } from './util.js';
 import { initStore, store, isDemo } from './store/index.js';
-import { fontsReset } from './art/engine.js';
-import { palVars, av } from './ui.js';
+import { fontsReset, APPLE } from './art/engine.js';
+import { showCover, av } from './ui.js';
 
-// 웹폰트는 화면을 막지 않고 뒤에서 받는다
-[['https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css'], ['https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css']].forEach(([h]) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = fontsReset; document.head.append(l); });
+// 애플 기기는 기기에 든 애플 글씨체를 그대로 쓴다. 나머지는 가장 닮은 Pretendard 를 뒤에서 받는다
+if (!APPLE) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css'; l.onload = fontsReset; document.head.append(l); }
 
 // 주소: 배포판은 /e/슬러그, 데모와 깃허브 페이지는 #e-슬러그
 const HASH = !CFG.supabaseUrl || CFG.hash || /\.github\.io$/.test(location.hostname); const SUB = ['settle', 'film', 'way', 'memory'];
@@ -27,16 +27,23 @@ async function render() {
   const id = ++busy, r = parse(), src = go.cover; go.cover = null; let mod, data;
   try { mod = await load[r.name](); data = await mod.load?.(r); } catch (e) { console.error(e); data = null; toast('연결이 불안해요. 다시 열어주세요'); if (!mod) return; }
   if (id !== busy) return; const app = $('#app');
-  const swap = () => { popOver(true); try { clean?.(); } catch {} clean = null; cur = r; app.replaceChildren(); app.className = ''; app.removeAttribute('style'); document.body.style.backgroundColor = ''; const y = SC[at] || 0; scrollTo(0, 0); clean = mod.mount(app, r, data) || null; here = location.href; if (y) scrollTo(0, y); $('#dock').classList.toggle('off', !['home', 'my', 'mem', 'find'].includes(r.name)); if (['home', 'my', 'mem', 'find'].includes(r.name)) dock(r.name); };
+  const swap = () => { popOver(true); try { clean?.(); } catch {} clean = null; cur = r; app.replaceChildren(); app.className = ''; app.removeAttribute('style'); document.body.style.backgroundColor = ''; $$('meta[name=theme-color]').forEach((m, i) => { m.dataset.o ||= m.content; m.content = !i && ['post', 'n1'].includes(r.name) ? '#f2f2f7' : m.dataset.o; }); const y = SC[at] || 0; scrollTo(0, 0); clean = mod.mount(app, r, data) || null; here = location.href; if (y) scrollTo(0, y); $('#dock').classList.toggle('off', !['home', 'my', 'mem', 'find'].includes(r.name)); if (['home', 'my', 'mem', 'find'].includes(r.name)) dock(r.name); };
   if (document.startViewTransition && !reduced() && document.visibilityState === 'visible') { if (src) src.style.viewTransitionName = 'cover'; const t = document.startViewTransition(swap); t.finished.finally(() => { if (src) src.style.viewTransitionName = ''; }); t.ready.catch(() => {}); await t.updateCallbackDone.catch(e => console.error(e)); } else swap();
 }
-// 하단: 다음 약속 한 줄 + 탭
+// 하단: 떠 있는 탭과 다음 약속 한 줄. 내려서 보는 동안에는 작게 모인다
+const TABS = [['/', 'home', '홈'], ['/find', 'find', '팟 찾기'], ['/n1', 'won', 'N/1'], ['/mem', 'img', '추억'], ['/my', 'ticket', '티켓북']], TAB = { home: 0, find: 1, mem: 3, my: 4 };
+let miniKey = '', miniOff = () => {}, ly = 0;
 export async function dock(name = cur?.name) {
-  const el = $('#dock'), T = await store.tickets().catch(() => []), next = T.filter(e => ['going', 'pending'].includes(e.my.status) && !['canceled', 'completed'].includes(e.status) && +new Date(e.ends_at || +new Date(e.starts_at) + 6 * 36e5) > Date.now())[0]; 
-  set(el, html`${next ? html`<button class="mini" data-go="${next.slug}" style="${palVars(next.cover)}" aria-label="다음 약속 ${next.title}"><span class="tk"><small class="cut">${fmt.near(next.starts_at)} ${fmt.time(next.starts_at)}</small><strong class="cut">${next.title}</strong></span><span class="st"><b>${until(next)}</b><i></i></span></button>` : ''}
-  <div class="tabs"><button data-tab="/" ${raw(name === 'home' ? 'aria-current="page"' : '')}>${raw(I.home)}홈</button><button data-tab="/find" ${raw(name === 'find' ? 'aria-current="page"' : '')}>${raw(I.find)}팟 찾기</button><button data-tab="/n1">${raw(I.won)}N/1</button><button data-tab="/mem" ${raw(name === 'mem' ? 'aria-current="page"' : '')}>${raw(I.img)}추억</button><button data-tab="/my" ${raw(name === 'my' ? 'aria-current="page"' : '')}>${raw(I.ticket)}티켓북</button><button class="make" data-tab="/create" aria-label="각 잡기"><i>${raw(I.plus)}</i></button></div>`);
-  el.onclick = e => { const t = e.target.closest('[data-tab]'), m = e.target.closest('[data-go]'); if (t) go(t.dataset.tab); if (m) go('/e/' + m.dataset.go); };
+  const el = $('#dock'), i = TAB[name] ?? 0; ly = scrollY;
+  if (!$('.tabs', el)) { set(el, html`<div class="tabs"><div class="tbs"><i></i>${TABS.map(([p, k, n]) => html`<button data-tab="${p}">${raw(TI[k])}${n}</button>`)}</div><button class="tnow" data-open aria-label="메뉴 펼치기"></button></div><button class="make" data-tab="/create" aria-label="각 잡기">${raw(I.plus)}</button>`);
+    el.onclick = e => { const t = e.target.closest('[data-tab]'), m = e.target.closest('[data-go]'); if (e.target.closest('[data-open]')) { el.classList.remove('min'); ly = scrollY; return buzz(6); } if (t) { buzz(6); const now = TABS[TAB[cur?.name]]?.[0]; if (t.dataset.tab === now) return scrollTo({ top: 0, behavior: 'smooth' }); go(t.dataset.tab); } if (m) go('/e/' + m.dataset.go); }; }
+  el.classList.remove('min'); $('.tbs', el).style.setProperty('--i', i); $$('.tbs button', el).forEach((b, n) => n === i ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); set($('.tnow', el), raw(TI[TABS[i][1]]));
+  const T = await store.tickets().catch(() => []), next = T.filter(e => ['going', 'pending'].includes(e.my.status) && !['canceled', 'completed'].includes(e.status) && +new Date(e.ends_at || +new Date(e.starts_at) + 6 * 36e5) > Date.now())[0], key = next ? [next.slug, next.title, next.starts_at, until(next), JSON.stringify(next.cover)].join('|') : '';
+  if (key === miniKey && !!$('.mini', el) === !!next) return; miniKey = key; miniOff(); miniOff = () => {}; $('.mini', el)?.remove(); if (!next) return;
+  const m = node(html`<button class="mini" data-go="${next.slug}" aria-label="다음 약속 ${next.title}"><canvas></canvas><span class="tk"><strong class="cut">${next.title}</strong><small class="cut">${fmt.near(next.starts_at)} ${fmt.time(next.starts_at)}</small></span><span class="st">${until(next)}</span></button>`); el.prepend(m); miniOff = showCover($('canvas', m), next.cover, { W: 120, square: true, still: true });
 }
+// 스크롤: 맨 위 줄 뒤를 흐리게, 아래 막대는 내리면 모으고 올리면 편다
+addEventListener('scroll', () => { const y = scrollY, d = y - ly, el = $('#dock'); $$('#app .nv').forEach(n => n.classList.toggle('stuck', y > 6)); if (y < 0 || el.classList.contains('off') || y + innerHeight > document.documentElement.scrollHeight - 4) return; if (y < 60 || d < -10) el.classList.remove('min'); else if (d > 10 && y > 130) el.classList.add('min'); if (Math.abs(d) > 10 || y < 60) ly = y; }, { passive: true });
 // 알림
 export async function openNotis() {
   const L = await store.notis(); const icon = { pending: 'duck', going: 'gamza', settle: 'soju', film: 'cat', poke: 'fire', approved: 'gamza', notice: 'mic', paid: 'gamza', promoted: 'tofu', changed: 'snail', canceled: 'snail', memory: 'cat', photos: 'cat', letter: 'gamza', chat: 'duck', liked: 'cat', closing: 'fire' };

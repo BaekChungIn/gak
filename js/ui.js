@@ -10,6 +10,11 @@ const AVN = /^([a-z]{2,12})(?:~([0-9a-f]{6}))?$/;
 export const avSrc = a => { const m = AVN.exec(a || ''); return m ? `art/av/${m[1]}.webp` : /^(https:\/\/|data:image\/(jpeg|png|webp);)/.test(a || '') ? a : 'art/av/gamza.webp'; };
 export const avBg = a => { const c = AVN.exec(a || '')?.[2]; return c ? '#' + c : TINT[hashStr(a || 'x') % 8]; };
 export const av = (a, cls = '') => html`<span class="av ${cls}" style="--avc:${avBg(a)}"><img src="${avSrc(a)}" alt="" loading="lazy"></span>`;
+// 3D 그림을 앨범 그림처럼 얹는 색 타일
+const TC = { S: ['#d8edff', '#9acdff'], P: ['#ffe0eb', '#ffa9c8'], L: ['#ece3ff', '#c2abff'], B: ['#fff3c4', '#ffd768'], M: ['#d9f8e7', '#93e4be'], O: ['#ffe7d6', '#ffb48c'], A: ['#d3f7f8', '#86dbe6'], N: ['#5a5fa8', '#23254d'], G: ['#eff9cf', '#c0e570'], R: ['#ffd9d6', '#ff9c97'] };
+const TM = { taxi: 'S', bus: 'B', tofu: 'R', gimbap: 'G', chick: 'B', raccoon: 'L', fries: 'S', cake: 'P', laptop: 'A', note: 'M', stick: 'N', base: 'G', lock: 'L', dice: 'B', camera: 'L', bow: 'P', ramen: 'O', wine: 'P', beer: 'S', fish: 'A', tent: 'M', ball: 'G', fire: 'N', capy: 'A', heart: 'P', star: 'N', cherry: 'P', coffee: 'O', soju: 'M', book: 'B', mic: 'L', disco: 'N', house: 'S', cat: 'L', duck: 'S', gamza: 'B', pigeon: 'A', snail: 'M', sheep: 'G', tissue: 'S', coin: 'M' };
+export const tileBg = k => { const [a, b] = TC[TM[k]] || TC.P; return `--a:${a};--b:${b}`; };
+export const tile = (k, size, cls = '') => html`<span class="tl ${cls}" style="${size ? `--t:${size}px;` : ''}${tileBg(k)}"><img src="art/i/${k}.webp" alt="" loading="lazy"></span>`;
 export const ring = (n, max, size = 44, label, cls = '') => html`<span class="ring ${cls}" style="width:${size}px;height:${size}px"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="44"/><circle class="f" cx="50" cy="50" r="44" pathLength="100" stroke-dashoffset="${100 - Math.min(1, n / max) * 100}"/></svg>${label ?? html`<b ${raw(`${n}/${max}`.length > 4 ? 'style="font-size:.74em;letter-spacing:-.05em"' : '')}>${n}/${max}</b>`}</span>`;
 export const setRing = (el, n, max) => { const f = el?.querySelector('.f'); if (f) f.setAttribute('stroke-dashoffset', 100 - Math.min(1, n / max) * 100), f.style.strokeDashoffset = 100 - Math.min(1, n / max) * 100; };
 export const deg = (n, max) => Math.round(Math.min(1, n / max) * 360);

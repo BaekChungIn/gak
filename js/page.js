@@ -5,6 +5,7 @@ import { mk, F, domFont, domWt, onArt, lum, palette } from './art/engine.js';
 import { drawBoard, PATS } from './art/board.js';
 import { drawCover, coverPal } from './art/posters.js';
 import { palVars, colorVars, isDark, hex6 } from './ui.js';
+import { designOf } from './art/designs.js';
 
 export const SETS = [
   ['#ffc7d9', '#ffe9a8', '#ff9e8a', '#b9e7ff'], ['#c9b3ff', '#f2c4ff', '#9fc4ff', '#ffe3f4'], ['#8fe3d0', '#ff8fa8', '#d6f08a', '#ff6f8b'], ['#ffb36b', '#ff7aa8', '#ffe07a', '#ff5f6d'],
@@ -16,11 +17,12 @@ export const SOLIDS = ['#ffffff', '#f6f0e4', '#ffe14d', '#ffb14a', '#ff6b4a', '#
 export const PAIRS = [['#fff4f8', '#ff9dbf'], ['#fff8d8', '#ffc83d'], ['#e9f6ff', '#7fbcff'], ['#eefbe6', '#8fd06a'], ['#f3edff', '#b093ff'], ['#ffffff', '#17131a'], ['#17131a', '#3b3444'], ['#d81e3a', '#ffffff'], ['#1f4a38', '#e9d9b0'], ['#ff6a3d', '#ffd9b8']];
 export const PAPERS = [['paper', '고운 종이'], ['crumple', '구긴 종이'], ['grid', '모눈'], ['lines', '줄 노트'], ['pt', '점 노트']];
 export const TST = [['', '기본'], ['shadow', '그림자'], ['outline', '외곽선'], ['pop', '입체'], ['sticker', '스티커'], ['glow', '네온']];
-export const DFONT = ['ui', 'jua', 'gaegu', 'melody', 'pen', 'serif', 'dohyeon', 'pixel', 'mono'];
+export const DFONT = ['ui', 'uil', 'mono', 'jua', 'gaegu', 'melody', 'pen', 'serif', 'dohyeon', 'pixel'];
 export const DBOX = [['', '알아서'], ['none', '상자 없이'], ['glass', '유리'], ['solid', '단단한 종이']];
 const has = (L, k) => L.some(q => (Array.isArray(q) ? q[0] : q) === k), one = (L, k, d) => has(L, k) ? k : d;
-export const DEF_TF = { glow: 'black', y2k: 'fat', receipt: 'pixel', brutal: 'black', film: 'serif' };
-export const titleFont = e => Object.hasOwn(F, e.cover?.tf || '') ? e.cover.tf : DEF_TF[e.theme_preset] || 'black';
+// 직접 고른 글꼴은 그대로, 디자인이 정해 준 글꼴(dz)은 지금 디자인의 것을 쓴다. 예전에 만든 초대장도 새 글씨체로 보인다
+export const DEF_TF = { glow: 'ui', y2k: 'ui', receipt: 'ui', brutal: 'uih', film: 'serif' };
+export const titleFont = e => { const c = e.cover, k = c?.dz?.includes('tf') ? designOf(c.d)?.tf || 'ui' : c?.tf; return Object.hasOwn(F, k || '') ? k : DEF_TF[e.theme_preset] || 'ui'; };
 
 // ── 위쪽 제목 ──
 const flat = t => String(t || '').replace(/[\s?!.,]/g, '');
