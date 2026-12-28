@@ -9,11 +9,11 @@ import { palVars, av } from './ui.js';
 [['https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css'], ['https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css']].forEach(([h]) => { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; l.onload = fontsReset; document.head.append(l); });
 
 // 주소: 배포판은 /e/슬러그, 데모와 깃허브 페이지는 #e-슬러그
-const HASH = !CFG.supabaseUrl || CFG.hash || /\.github\.io$/.test(location.hostname); const SUB = ['settle', 'film', 'way'];
+const HASH = !CFG.supabaseUrl || CFG.hash || /\.github\.io$/.test(location.hostname); const SUB = ['settle', 'film', 'way', 'memory'];
 function parse() {
   const p = HASH ? location.hash.slice(1).split('-') : location.pathname.split('/').filter(Boolean);
   if (p[0] === 'e' && p[1]) return { name: SUB.includes(p[2]) ? p[2] : 'invite', slug: p[1] }; if (p[0] === 's' && p[1]) return { name: 'safe', token: p[1] }; if (p[0] === 'n' && p[1]) return { name: 'n1', code: p[1] };
-  return { name: ['create', 'my', 'n1'].includes(p[0]) ? p[0] : 'home' };
+  return { name: ['create', 'my', 'n1', 'mem'].includes(p[0]) ? p[0] : 'home' };
 }
 export const urlOf = path => { const base = CFG.siteUrl || (HASH ? location.origin + location.pathname : location.origin); return HASH ? base + '#' + path.split('/').filter(Boolean).join('-') : base.replace(/\/$/, '') + path; };
 let clean = null, cur = null, busy = 0, at = 0, here = location.href; const SC = {}; try { history.scrollRestoration = 'manual'; } catch {}
@@ -22,25 +22,25 @@ export function back(fallback = '/') { closeSheet(); if (history.state?.n > 0) h
 addEventListener('popstate', () => { if ((history.state?.n ?? 1e9) < at && popOver()) return history.pushState({ n: at }, '', here); // 뒤로가기: 위에 뜬 화면이 있으면 그것만 닫고 제자리
   closeSheet(); SC[at] = scrollY; if (history.state) at = history.state.n || 0; else { at++; SC[at] = 0; history.replaceState({ n: at }, ''); } render(); });
 addEventListener('hashchange', () => { const r = parse(); if (JSON.stringify(r) !== JSON.stringify(cur)) render(); });
-const load = { home: () => import('./screens/home.js'), create: () => import('./screens/create.js'), my: () => import('./screens/my.js'), invite: () => import('./screens/invite.js'), settle: () => import('./screens/settle.js'), film: () => import('./screens/film.js'), way: () => import('./screens/way.js'), safe: () => import('./screens/safe.js'), n1: () => import('./screens/nbang.js') };
+const load = { home: () => import('./screens/home.js'), create: () => import('./screens/create.js'), my: () => import('./screens/my.js'), invite: () => import('./screens/invite.js'), settle: () => import('./screens/settle.js'), film: () => import('./screens/film.js'), way: () => import('./screens/way.js'), memory: () => import('./screens/memory.js'), mem: () => import('./screens/album.js'), safe: () => import('./screens/safe.js'), n1: () => import('./screens/nbang.js') };
 async function render() {
   const id = ++busy, r = parse(), src = go.cover; go.cover = null; let mod, data;
   try { mod = await load[r.name](); data = await mod.load?.(r); } catch (e) { console.error(e); data = null; toast('연결이 불안해요. 다시 열어주세요'); if (!mod) return; }
   if (id !== busy) return; const app = $('#app');
-  const swap = () => { popOver(true); try { clean?.(); } catch {} clean = null; cur = r; app.replaceChildren(); app.className = ''; app.removeAttribute('style'); document.body.style.backgroundColor = ''; const y = SC[at] || 0; scrollTo(0, 0); clean = mod.mount(app, r, data) || null; here = location.href; if (y) scrollTo(0, y); $('#dock').classList.toggle('off', !['home', 'my'].includes(r.name)); if (['home', 'my'].includes(r.name)) dock(r.name); };
+  const swap = () => { popOver(true); try { clean?.(); } catch {} clean = null; cur = r; app.replaceChildren(); app.className = ''; app.removeAttribute('style'); document.body.style.backgroundColor = ''; const y = SC[at] || 0; scrollTo(0, 0); clean = mod.mount(app, r, data) || null; here = location.href; if (y) scrollTo(0, y); $('#dock').classList.toggle('off', !['home', 'my', 'mem'].includes(r.name)); if (['home', 'my', 'mem'].includes(r.name)) dock(r.name); };
   if (document.startViewTransition && !reduced() && document.visibilityState === 'visible') { if (src) src.style.viewTransitionName = 'cover'; const t = document.startViewTransition(swap); t.finished.finally(() => { if (src) src.style.viewTransitionName = ''; }); t.ready.catch(() => {}); await t.updateCallbackDone.catch(e => console.error(e)); } else swap();
 }
 // 하단: 다음 약속 한 줄 + 탭
 export async function dock(name = cur?.name) {
   const el = $('#dock'), T = await store.tickets().catch(() => []), next = T.filter(e => ['going', 'pending'].includes(e.my.status) && !['canceled', 'completed'].includes(e.status) && +new Date(e.ends_at || +new Date(e.starts_at) + 6 * 36e5) > Date.now())[0]; 
   set(el, html`${next ? html`<button class="mini" data-go="${next.slug}" style="${palVars(next.cover)}" aria-label="다음 약속 ${next.title}"><span class="tk"><small class="cut">${fmt.near(next.starts_at)} ${fmt.time(next.starts_at)}</small><strong class="cut">${next.title}</strong></span><span class="st"><b>${until(next)}</b><i></i></span></button>` : ''}
-  <div class="tabs"><button data-tab="/" ${raw(name === 'home' ? 'aria-current="page"' : '')}>${raw(I.home)}홈</button><button data-tab="/n1">${raw(I.won)}N/1</button><button data-tab="/my" ${raw(name === 'my' ? 'aria-current="page"' : '')}>${raw(I.ticket)}티켓북</button><button class="make" data-tab="/create">${raw(I.plus)}각 잡기</button></div>`);
+  <div class="tabs"><button data-tab="/" ${raw(name === 'home' ? 'aria-current="page"' : '')}>${raw(I.home)}홈</button><button data-tab="/n1">${raw(I.won)}N/1</button><button data-tab="/mem" ${raw(name === 'mem' ? 'aria-current="page"' : '')}>${raw(I.img)}추억</button><button data-tab="/my" ${raw(name === 'my' ? 'aria-current="page"' : '')}>${raw(I.ticket)}티켓북</button><button class="make" data-tab="/create">${raw(I.plus)}각 잡기</button></div>`);
   el.onclick = e => { const t = e.target.closest('[data-tab]'), m = e.target.closest('[data-go]'); if (t) go(t.dataset.tab); if (m) go('/e/' + m.dataset.go); };
 }
 // 알림
 export async function openNotis() {
-  const L = await store.notis(); const icon = { pending: 'duck', going: 'gamza', settle: 'soju', film: 'cat', poke: 'fire', approved: 'gamza', notice: 'mic', paid: 'gamza', promoted: 'tofu', changed: 'snail', canceled: 'snail' };
-  const s = sheet({ title: '알림', body: L.length ? html`<ul class="ppl">${L.map(n => html`<li><button class="row grow" data-n="${n.slug ? n.slug + (n.kind === 'soon' ? '/way' : '') : ''}" style="text-align:left;min-height:52px">${av(icon[n.kind] || 'gamza')}<span class="grow"><strong>${n.title}</strong><small>${n.body || ''}</small></span><small class="sub" style="flex:none">${fmt.ago(n.created_at)}</small></button></li>`)}</ul>` : html`<div class="empty"><h3>아직 조용해요</h3><p>참석, 정산, 콕 찌르기 소식이 여기 모여요.</p></div>` });
+  const L = await store.notis(); const icon = { pending: 'duck', going: 'gamza', settle: 'soju', film: 'cat', poke: 'fire', approved: 'gamza', notice: 'mic', paid: 'gamza', promoted: 'tofu', changed: 'snail', canceled: 'snail', memory: 'cat', photos: 'cat', letter: 'gamza' };
+  const s = sheet({ title: '알림', body: L.length ? html`<ul class="ppl">${L.map(n => html`<li><button class="row grow" data-n="${n.slug ? n.slug + (n.kind === 'soon' ? '/way' : ['memory', 'photos', 'letter'].includes(n.kind) ? '/memory' : '') : ''}" style="text-align:left;min-height:52px">${av(icon[n.kind] || 'gamza')}<span class="grow"><strong>${n.title}</strong><small>${n.body || ''}</small></span><small class="sub" style="flex:none">${fmt.ago(n.created_at)}</small></button></li>`)}</ul>` : html`<div class="empty"><h3>아직 조용해요</h3><p>참석, 정산, 콕 찌르기 소식이 여기 모여요.</p></div>` });
   s.body.onclick = e => { const b = e.target.closest('[data-n]'); if (b?.dataset.n) { s.close(); go('/e/' + b.dataset.n); } }; store.readNotis(); $('.dot')?.remove();
 }
 (async () => {

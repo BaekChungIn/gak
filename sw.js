@@ -1,5 +1,5 @@
 // 오프라인에서도 열리고, 푸시 알림을 받는다
-const V = 'gak-8', B = new URL('./', location.href).pathname, SHELL = ['', 'config.js', 'css/app.css', 'css/invite.css', 'css/more.css', 'css/studio.css', 'js/main.js'].map(p => B + p); // B: 앱이 놓인 폴더
+const V = 'gak-9', B = new URL('./', location.href).pathname, SHELL = ['', 'config.js', 'css/app.css', 'css/invite.css', 'css/more.css', 'css/studio.css', 'css/memory.css', 'js/main.js'].map(p => B + p); // B: 앱이 놓인 폴더
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(p => new Request(p, { cache: 'reload' })))).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 const keep = (q, r) => { if (r.ok && r.type === 'basic') { const c = r.clone(); caches.open(V).then(x => x.put(q, c)); } return r; };
