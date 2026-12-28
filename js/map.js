@@ -12,7 +12,9 @@ export async function openMap(el, at, zoom = 15) {
 }
 function kakaoMap(K, el, at, zoom) {
   const P = q => new K.LatLng(q[0], q[1]), lv = z => Math.max(1, Math.min(14, 19 - z)), m = new K.Map(el, { center: P(at), level: lv(zoom) });
+  el.classList.add('kk');
   return { kind: 'kakao',
+    line(L, c) { const o = new K.Polyline({ map: m, path: L.map(P), strokeWeight: 4, strokeColor: c, strokeOpacity: .8, strokeStyle: 'shortdash' }); return { set: v => o.setPath(v.map(P)), off: () => o.setMap(null) }; },
     pin(q, node, z = 1, y = .5) { const o = new K.CustomOverlay({ position: P(q), content: node, xAnchor: .5, yAnchor: y, zIndex: z, clickable: true }); o.setMap(m); return { move: v => o.setPosition(P(v)), off: () => o.setMap(null) }; },
     center: () => { const c = m.getCenter(); return [c.getLat(), c.getLng()]; }, go: (q, z) => { if (z) m.setLevel(lv(z)); m.panTo(P(q)); },
     fit(L, p) { if (L.length < 2) return L[0] && this.go(L[0], 16); const b = new K.LatLngBounds(); L.forEach(q => b.extend(P(q))); m.setBounds(b, p[0], p[1], p[2], p[3]); },
@@ -21,6 +23,7 @@ function kakaoMap(K, el, at, zoom) {
 function leafMap(L, el, at, zoom) {
   const m = L.map(el, { zoomControl: false, attributionControl: false }).setView(at, zoom); L.control.attribution({ position: 'topright', prefix: false }).addTo(m); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(m); el.classList.add('osm');
   return { kind: 'osm',
+    line(P, c) { const o = L.polyline(P, { color: c, weight: 4, opacity: .8, dashArray: '1 9', interactive: false }).addTo(m); return { set: v => o.setLatLngs(v), off: () => o.remove() }; },
     pin(q, node, z = 1, y = .5) { const w = document.createElement('div'); w.className = 'opin'; w.style.setProperty('--py', -y * 100 + '%'); w.append(node); const o = L.marker(q, { icon: L.divIcon({ html: w, className: 'opin0', iconSize: [0, 0] }), zIndexOffset: z * 1000 }).addTo(m); return { move: v => o.setLatLng(v), off: () => o.remove() }; },
     center: () => { const c = m.getCenter(); return [c.lat, c.lng]; }, go: (q, z) => m.flyTo(q, z || m.getZoom(), { duration: .6 }),
     fit(P, p) { if (P.length < 2) return P[0] && m.setView(P[0], 16); m.fitBounds(P, { paddingTopLeft: [p[3], p[0]], paddingBottomRight: [p[1], p[2]], maxZoom: 17 }); },
@@ -33,6 +36,10 @@ export async function findPlace(q) {
   const r = await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ format: 'jsonv2', countrycodes: 'kr', limit: '8', 'accept-language': 'ko', q })); if (!r.ok) throw new Error('map_find');
   return (await r.json()).map(v => { const p = String(v.display_name || '').split(', '); return { n: v.name || p[0], s: p.slice(1, 5).reverse().join(' '), a: +v.lat, o: +v.lon }; });
 }
+// 좌표가 있는 동네 이름. 카카오맵일 때만 나온다
+export async function townOf(q) { const K = await kakao(); if (!K?.services?.Geocoder) return null; return new Promise(ok => { const t = setTimeout(() => ok(null), 6000); try { new K.services.Geocoder().coord2RegionCode(q[1], q[0], (d, st) => { clearTimeout(t); const r = st === K.services.Status.OK && (d.find(v => v.region_type === 'H') || d[0]); ok(r ? r.region_3depth_name || r.region_2depth_name || null : null); }); } catch { clearTimeout(t); ok(null); } }); }
+export const sideOf = (from, to) => { const x = (from[1] - to[1]) * Math.cos(to[0] * Math.PI / 180), y = from[0] - to[0]; return ['동', '북동', '북', '북서', '서', '남서', '남', '남동'][(Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8] + '쪽'; };
+export const kmOf = d => d < 950 ? `${Math.max(1, Math.round(d / 50)) * 50}m` : `${(d / 1000).toFixed(d < 9950 ? 1 : 0)}km`;
 // 두 점 사이 거리(m)
 export const far = (a, b) => { const R = Math.PI / 180, x = (b[1] - a[1]) * R * Math.cos((a[0] + b[0]) / 2 * R), y = (b[0] - a[0]) * R; return Math.hypot(x, y) * 6371000; };
 // 어림한 도착까지 걸리는 분. 직선 거리에 돌아가는 만큼을 곱하고, 최근에 실제로 가까워진 속도가 있으면 섞는다
