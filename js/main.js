@@ -12,8 +12,8 @@ import { palVars, av } from './ui.js';
 const HASH = !CFG.supabaseUrl || CFG.hash || /\.github\.io$/.test(location.hostname); const SUB = ['settle', 'film'];
 function parse() {
   const p = HASH ? location.hash.slice(1).split('-') : location.pathname.split('/').filter(Boolean);
-  if (p[0] === 'e' && p[1]) return { name: SUB.includes(p[2]) ? p[2] : 'invite', slug: p[1] }; if (p[0] === 's' && p[1]) return { name: 'safe', token: p[1] };
-  return { name: ['create', 'my'].includes(p[0]) ? p[0] : 'home' };
+  if (p[0] === 'e' && p[1]) return { name: SUB.includes(p[2]) ? p[2] : 'invite', slug: p[1] }; if (p[0] === 's' && p[1]) return { name: 'safe', token: p[1] }; if (p[0] === 'n' && p[1]) return { name: 'n1', code: p[1] };
+  return { name: ['create', 'my', 'n1'].includes(p[0]) ? p[0] : 'home' };
 }
 export const urlOf = path => { const base = CFG.siteUrl || (HASH ? location.origin + location.pathname : location.origin); return HASH ? base + '#' + path.split('/').filter(Boolean).join('-') : base.replace(/\/$/, '') + path; };
 let clean = null, cur = null, busy = 0, at = 0, here = location.href; const SC = {}; try { history.scrollRestoration = 'manual'; } catch {}
@@ -22,19 +22,19 @@ export function back(fallback = '/') { closeSheet(); if (history.state?.n > 0) h
 addEventListener('popstate', () => { if ((history.state?.n ?? 1e9) < at && popOver()) return history.pushState({ n: at }, '', here); // 뒤로가기: 위에 뜬 화면이 있으면 그것만 닫고 제자리
   closeSheet(); SC[at] = scrollY; if (history.state) at = history.state.n || 0; else { at++; SC[at] = 0; history.replaceState({ n: at }, ''); } render(); });
 addEventListener('hashchange', () => { const r = parse(); if (JSON.stringify(r) !== JSON.stringify(cur)) render(); });
-const load = { home: () => import('./screens/home.js'), create: () => import('./screens/create.js'), my: () => import('./screens/my.js'), invite: () => import('./screens/invite.js'), settle: () => import('./screens/settle.js'), film: () => import('./screens/film.js'), safe: () => import('./screens/safe.js') };
+const load = { home: () => import('./screens/home.js'), create: () => import('./screens/create.js'), my: () => import('./screens/my.js'), invite: () => import('./screens/invite.js'), settle: () => import('./screens/settle.js'), film: () => import('./screens/film.js'), safe: () => import('./screens/safe.js'), n1: () => import('./screens/nbang.js') };
 async function render() {
   const id = ++busy, r = parse(), src = go.cover; go.cover = null; let mod, data;
   try { mod = await load[r.name](); data = await mod.load?.(r); } catch (e) { console.error(e); data = null; toast('연결이 불안해요. 다시 열어주세요'); if (!mod) return; }
   if (id !== busy) return; const app = $('#app');
-  const swap = () => { popOver(true); try { clean?.(); } catch {} clean = null; cur = r; app.replaceChildren(); app.className = ''; app.removeAttribute('style'); const y = SC[at] || 0; scrollTo(0, 0); clean = mod.mount(app, r, data) || null; here = location.href; if (y) scrollTo(0, y); $('#dock').classList.toggle('off', !['home', 'my'].includes(r.name)); if (['home', 'my'].includes(r.name)) dock(r.name); };
+  const swap = () => { popOver(true); try { clean?.(); } catch {} clean = null; cur = r; app.replaceChildren(); app.className = ''; app.removeAttribute('style'); document.body.style.backgroundColor = ''; const y = SC[at] || 0; scrollTo(0, 0); clean = mod.mount(app, r, data) || null; here = location.href; if (y) scrollTo(0, y); $('#dock').classList.toggle('off', !['home', 'my'].includes(r.name)); if (['home', 'my'].includes(r.name)) dock(r.name); };
   if (document.startViewTransition && !reduced() && document.visibilityState === 'visible') { if (src) src.style.viewTransitionName = 'cover'; const t = document.startViewTransition(swap); t.finished.finally(() => { if (src) src.style.viewTransitionName = ''; }); t.ready.catch(() => {}); await t.updateCallbackDone.catch(e => console.error(e)); } else swap();
 }
 // 하단: 다음 약속 한 줄 + 탭
 export async function dock(name = cur?.name) {
   const el = $('#dock'), T = await store.tickets().catch(() => []), next = T.filter(e => ['going', 'pending'].includes(e.my.status) && !['canceled', 'completed'].includes(e.status) && +new Date(e.ends_at || +new Date(e.starts_at) + 6 * 36e5) > Date.now())[0]; 
   set(el, html`${next ? html`<button class="mini" data-go="${next.slug}" style="${palVars(next.cover)}" aria-label="다음 약속 ${next.title}"><span class="tk"><small class="cut">${fmt.near(next.starts_at)} ${fmt.time(next.starts_at)}</small><strong class="cut">${next.title}</strong></span><span class="st"><b>${until(next)}</b><i></i></span></button>` : ''}
-  <div class="tabs"><button data-tab="/" ${raw(name === 'home' ? 'aria-current="page"' : '')}>${raw(I.home)}홈</button><button class="make" data-tab="/create">${raw(I.plus)}각 잡기</button><button data-tab="/my" ${raw(name === 'my' ? 'aria-current="page"' : '')}>${raw(I.ticket)}티켓북</button></div>`);
+  <div class="tabs"><button data-tab="/" ${raw(name === 'home' ? 'aria-current="page"' : '')}>${raw(I.home)}홈</button><button data-tab="/n1">${raw(I.won)}N/1</button><button data-tab="/my" ${raw(name === 'my' ? 'aria-current="page"' : '')}>${raw(I.ticket)}티켓북</button><button class="make" data-tab="/create">${raw(I.plus)}각 잡기</button></div>`);
   el.onclick = e => { const t = e.target.closest('[data-tab]'), m = e.target.closest('[data-go]'); if (t) go(t.dataset.tab); if (m) go('/e/' + m.dataset.go); };
 }
 // 알림

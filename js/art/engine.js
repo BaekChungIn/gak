@@ -6,11 +6,13 @@ export const F = {
   black: `"Black Han Sans",${KR}`, fat: `"Bagel Fat One",${KR}`, gas: `"Gasoek One",${KR}`, jua: `"Jua",${KR}`, brush: `"Dokdo",${KR}`, pen: `"Nanum Pen Script",${KR}`,
   serif: `"Gowun Batang","Noto Serif KR","Noto Serif CJK KR",serif`, song: `"Song Myung","Noto Serif KR","Noto Serif CJK KR",serif`, pixel: `Galmuri11,"DungGeunMo",${KR}`, gugi: `"Gugi",${KR}`, ui: KR, wide: `"Unbounded",${KR}`,
   dohyeon: `"Do Hyeon",${KR}`, myeong: `"Noto Serif KR","Noto Serif CJK KR",serif`, gaegu: `"Gaegu",${KR}`, melody: `"Hi Melody",${KR}`, cute: `"Cute Font",${KR}`, east: `"East Sea Dokdo",${KR}`, yeon: `"Yeon Sung",${KR}`, mono: `"Nanum Gothic Coding","Noto Sans Mono CJK KR",${KR}`,
+  hahm: `"Hahmlet","Noto Serif KR","Noto Serif CJK KR",serif`, light: `"Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR",serif`, dodum: `"Gowun Dodum",${KR}`, inst: `"Instrument Serif","Nanum Myeongjo","Noto Serif KR","Noto Serif CJK KR",serif`,
   didot: `"Playfair Display","Noto Serif KR","Noto Serif CJK KR",serif`, cond: `"Anton","Black Han Sans",${KR}`, script: `"Great Vibes","Nanum Pen Script",${KR}`,
 };
-const WEBFONT = { black: 'Black Han Sans', fat: 'Bagel Fat One', gas: 'Gasoek One', jua: 'Jua', brush: 'Dokdo', pen: 'Nanum Pen Script', serif: 'Gowun Batang', song: 'Song Myung', pixel: 'Galmuri11', gugi: 'Gugi', wide: 'Unbounded', ui: 'Pretendard Variable', dohyeon: 'Do Hyeon', myeong: 'Noto Serif KR', gaegu: 'Gaegu', melody: 'Hi Melody', cute: 'Cute Font', east: 'East Sea Dokdo', yeon: 'Yeon Sung', mono: 'Nanum Gothic Coding', didot: ['Playfair Display', 'Noto Serif KR'], cond: ['Anton', 'Black Han Sans'], script: ['Great Vibes', 'Nanum Pen Script'] };
-const heavy = { ui: 800, wide: 700, serif: 700, myeong: 900, didot: 900, gaegu: 700, mono: 700 };
-const GW = { Unbounded: '700', 'Gowun Batang': '700', 'Noto Serif KR': '900', Gaegu: '700', 'Nanum Gothic Coding': '700', 'Playfair Display': '900' }; // 구글 폰트에서 받을 굵기
+const WEBFONT = { black: 'Black Han Sans', fat: 'Bagel Fat One', gas: 'Gasoek One', jua: 'Jua', brush: 'Dokdo', pen: 'Nanum Pen Script', serif: 'Gowun Batang', song: 'Song Myung', pixel: 'Galmuri11', gugi: 'Gugi', wide: 'Unbounded', ui: 'Pretendard Variable', dohyeon: 'Do Hyeon', myeong: 'Noto Serif KR', gaegu: 'Gaegu', melody: 'Hi Melody', cute: 'Cute Font', east: 'East Sea Dokdo', yeon: 'Yeon Sung', mono: 'Nanum Gothic Coding', didot: ['Playfair Display', 'Noto Serif KR'], cond: ['Anton', 'Black Han Sans'], script: ['Great Vibes', 'Nanum Pen Script'], hahm: 'Hahmlet', light: 'Nanum Myeongjo', dodum: 'Gowun Dodum', inst: ['Instrument Serif', 'Nanum Myeongjo'] };
+const heavy = { ui: 800, wide: 700, serif: 700, myeong: 900, didot: 900, gaegu: 700, mono: 700, hahm: 500 };
+export const domWt = f => ({ hahm: 500, ui: 800, serif: 700 })[f] || ''; // 제목을 HTML로 쓸 때의 굵기
+const GW = { Unbounded: '700', 'Gowun Batang': '700', 'Noto Serif KR': '900', Gaegu: '700', 'Nanum Gothic Coding': '700', 'Playfair Display': '900', Hahmlet: '500' }; // 구글 폰트에서 받을 굵기
 export const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
 // ── 리소스 로딩: 늦게 온 폰트/그림은 도착하면 다시 그리게 알려준다 ──

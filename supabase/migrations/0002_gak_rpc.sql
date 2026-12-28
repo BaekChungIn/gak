@@ -85,7 +85,7 @@ begin
   if jsonb_typeof(c->'it') is distinct from 'array' or jsonb_array_length(c->'it') > 60 then return false; end if;
   if coalesce((c->>'r')::numeric, 1) not between 0.5 and 2 or jsonb_typeof(coalesce(c->'bg', '{}'::jsonb)) <> 'object' then return false; end if;
   for u in select coalesce(x->>'u', '') from jsonb_array_elements(c->'it') x where x->>'t' = 'img' union all select coalesce(c->'bg'->>'u', '') where c->'bg'->>'t' = 'img' union all select coalesce(c->'pg'->>'u', '') where c->'pg'->>'t' = 'img' loop
-    if u !~ '^([ck]:[a-z0-9]{2,16}|https://[a-z0-9.-]+/storage/v1/object/public/covers/[A-Za-z0-9/_.-]+)$' then return false; end if;
+    if u !~ '^([ckb]:[a-z0-9]{2,16}|https://[a-z0-9.-]+/storage/v1/object/public/covers/[A-Za-z0-9/_.-]+)$' then return false; end if;
   end loop;
   for u in select x->'src'->>'url' from jsonb_array_elements(c->'it') x where x->'src' ? 'url' union all select c->'bg'->'src'->>'url' where c->'bg'->'src' ? 'url' loop
     if u !~ '^https://' then return false; end if;
@@ -384,7 +384,7 @@ begin
   perform private.ping(e.id, 'change');
 end $$;
 
--- ── 1/N 정산 ─────────────────────────────────────────────────────────────────────────
+-- ── N/1 정산 ─────────────────────────────────────────────────────────────────────────
 create or replace function public.save_round(p_slug text, p jsonb) returns uuid language plpgsql security definer set search_path = '' as $$
 declare e public.events; me public.event_participants; r public.settlement_rounds; tot int := (p->>'total')::int; s bigint; x record;
 begin
@@ -494,7 +494,7 @@ end $$;
 
 create or replace function public.get_feed(p_region text default null, p_template text default null) returns jsonb language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(private.event_json(e) order by e.starts_at), '[]'::jsonb) from (
-    select * from public.events e where visibility = 'open' and status in ('open','closed') and starts_at > now() - interval '30 minutes' and (p_region is null or region_tag = p_region) and (p_template is null or template_type = p_template)
+    select * from public.events e where visibility = 'open' and status in ('open','closed') and starts_at > now() - interval '30 minutes' and (p_region is null or region_tag = p_region or starts_with(region_tag, p_region || ' ')) and (p_template is null or template_type = p_template)
       and not exists (select 1 from public.user_blocks b where auth.uid() is not null and ((b.blocker_id = auth.uid() and b.blocked_id = e.host_id) or (b.blocker_id = e.host_id and b.blocked_id = auth.uid()))) order by starts_at limit 60) e $$;
 
 create or replace function public.my_events() returns jsonb language sql stable security definer set search_path = '' as $$

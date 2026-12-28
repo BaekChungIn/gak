@@ -1,5 +1,7 @@
 // 실제 저장소: Supabase. 규칙 검사는 전부 DB 함수가 하고, 여기서는 부르기만 한다.
-const SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// 한 곳이 막히면 다음 곳에서 받는다
+const SDK = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm', 'https://esm.sh/@supabase/supabase-js@2', 'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'];
+async function sdk() { let last; for (const u of SDK) try { const m = await import(u), c = m.createClient || m.default?.createClient || globalThis.supabase?.createClient; if (c) return c; } catch (e) { last = e; } throw last || new Error('sdk'); }
 // 서버에서 무료 사진을 못 찾으면 브라우저가 위키미디어 공용에서 직접 찾는다
 const EN = { 파티: 'party', 와인: 'wine', '생일 케이크': 'birthday cake', 생일: 'birthday', 케이크: 'cake', 강아지: 'puppy', 고양이: 'cat', 꽃다발: 'bouquet', 꽃: 'flower', 노을: 'sunset', 네온: 'neon lights', 캠핑: 'camping', 바다: 'sea beach', 맥주: 'beer', 커피: 'coffee', 풍선: 'balloons', 디스코볼: 'disco ball', 크리스마스: 'christmas', 하늘: 'sky', 밤: 'night city' };
 async function commons(s) {
@@ -18,7 +20,7 @@ export function create(CFG) {
   return {
     mode: 'live',
     async init() {
-      const { createClient } = await import(SDK); sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: 'pkce' } });
+      const createClient = await sdk(); sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: 'pkce' } });
       const q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), dup = q.get('error_code') === 'identity_already_exists';
       user = (await sb.auth.getSession()).data.session?.user || null; await loadMe(); sb.auth.onAuthStateChange((_, s) => { const n = s?.user || null; if (n?.id !== user?.id || n?.is_anonymous !== user?.is_anonymous) { user = n; setTimeout(loadMe); } });
       if (dup) { history.replaceState(null, '', here()); await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: here() } }); } // 이미 가입한 카카오 계정이면 그 계정으로 로그인

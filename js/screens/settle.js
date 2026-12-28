@@ -1,4 +1,4 @@
-// 1/N 정산: 영수증을 올리면 차수별, 술 마신 사람별로 나눠준다. 돈은 앱을 거치지 않는다.
+// N/1 정산: 영수증을 올리면 차수별, 술 마신 사람별로 나눠준다. 돈은 앱을 거치지 않는다.
 import { $, $$, set, node, html, raw, I, won, toast, sheet, buzz, reduced, fmt } from '../util.js';
 import { store, why } from '../store/index.js';
 import { go, back } from '../main.js';
@@ -7,11 +7,11 @@ import { burst } from '../art/fx.js';
 import { copy } from '../share.js';
 export const load = r => store.invite(r.slug);
 // 10원 단위로 내리고, 남는 끝전은 낸 사람이 부담 → 합계는 항상 정확히 총액
-export function split(total, ids, payer) { const n = ids.length; if (!n) return []; const b = Math.floor(total / n / 10) * 10, inn = ids.includes(payer), rest = total - b * n; return ids.map((id, i) => ({ pid: id, amount: b + (inn ? (id === payer ? rest : 0) : i === 0 ? rest : 0) })); }
+export function split(total, ids, payer, unit = 10) { const n = ids.length; if (!n) return []; const b = Math.floor(total / n / unit) * unit, inn = ids.includes(payer), rest = total - b * n; return ids.map((id, i) => ({ pid: id, amount: b + (inn ? (id === payer ? rest : 0) : i === 0 ? rest : 0) })); }
 export function mount(el, r, D) {
   if (!D || D.me?.status !== 'going') { toast('참석한 사람만 볼 수 있어요'); setTimeout(() => go('/e/' + r.slug, { replace: true })); return; }
   let d = D, alive = true, tm; const slug = r.slug, P = id => d.participants.find(p => p.id === id) || { name: '나간 사람', avatar: 'pigeon' }, me = () => d.me.id, G = () => d.participants.filter(p => p.status === 'going');
-  const root = node(html`<div class="stl" style="${palVars(d.event.cover)}"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><header class="ih"><button class="ib" id="bk" aria-label="뒤로">${raw(I.back)}</button><p><strong>1/N 정산</strong><span class="cut" style="display:block">${d.event.title}</span></p><button class="ib" id="ad" aria-label="영수증 추가">${raw(I.plus)}</button></header><div id="b"></div></div>`); el.append(root); const B = $('#b', root);
+  const root = node(html`<div class="stl" style="${palVars(d.event.cover)}"><div class="amb" aria-hidden="true"><i></i><i></i><i></i></div><header class="ih"><button class="ib" id="bk" aria-label="뒤로">${raw(I.back)}</button><p><strong>N/1 정산</strong><span class="cut" style="display:block">${d.event.title}</span></p><button class="ib" id="ad" aria-label="영수증 추가">${raw(I.plus)}</button></header><div id="b"></div></div>`); el.append(root); const B = $('#b', root);
   let shown = 0; const count = (elm, to) => { const from = shown; shown = to; if (reduced() || from === to) { elm.textContent = won(to); return; } const t0 = performance.now(), f = t => { const k = Math.min(1, (t - t0) / 700), v = Math.round(from + (to - from) * (1 - Math.pow(1 - k, 4))); elm.textContent = won(v); if (k < 1 && elm.isConnected) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   const ST = { unpaid: '아직', sent_claim: '송금했대요', confirmed: '확인됨' };
   function draw(first) {
