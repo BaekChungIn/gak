@@ -30,11 +30,11 @@ const four = c => { const p = coverPal(c).map(full); while (p.length < 4) p.push
 export const isDark = c => c?.kind === 'board' || c?.kind === 'image' ? four(c).reduce((s, h, i) => s + lum(h) * WT[i], 0) < .44 : !!byId[c?.id]?.dark;
 export const palVars = c => { const d = isDark(c), p = four(c).map(h => tune(h, d)); return `--c1:${p[0]};--c2:${p[1]};--c3:${p[2]};--c4:${p[3]};--on:${d ? '#fff' : '#000'};--inv:${d ? '#17131a' : '#fff'}`; };
 // 표지 한 장을 캔버스에 살린다. 직접 꾸민 표지는 자기 비율대로, 필요한 박자만큼만 다시 그린다
-export function showCover(c, cover, { W, intro, square, still } = {}) {
+export function showCover(c, cover, { W, intro, square, still, fade } = {}) {
   const b = cover?.kind === 'board', r = b && !square ? cover.r || 1 : 1, w = Math.max(96, W || Math.min(1170, Math.round((c.getBoundingClientRect().width || 300) * Math.min(3, devicePixelRatio || 1)))), x = c.getContext('2d'); c.width = w; c.height = Math.round(w * r);
-  const draw = t => b && !square ? drawBoard(x, w, cover, t) : drawCover(x, w, cover, t), fps = b ? pace(cover) : 15; let raf = 0, dead = false, off = () => {}; const run = () => { if (!dead) off = animate(c, draw, still || b && !fps, b && fps ? t => Math.floor(t * fps) : null); };
+  const draw = t => b && !square ? drawBoard(x, w, cover, t, { fade }) : drawCover(x, w, cover, t), fps = b ? pace(cover) : 15; let raf = 0, dead = false, off = () => {}; const run = () => { if (!dead) off = animate(c, draw, still || b && !fps, b && fps ? t => Math.floor(t * fps) : null); };
   if (!intro || !b || matchMedia('(prefers-reduced-motion:reduce)').matches) run();
-  else { drawBoard(mk(8, 8).getContext('2d'), 60, cover, .9); drawBoard(x, w, { ...cover, it: [] }, .9); settle(1100).then(() => { if (dead) return; const t0 = performance.now(), len = introTime(cover); const step = () => { if (dead || !c.isConnected) return; const s = (performance.now() - t0) / 1000; if (s >= len) return run(); drawBoard(x, w, cover, .9, { in: s }); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }); }
+  else { drawBoard(mk(8, 8).getContext('2d'), 60, cover, .9); drawBoard(x, w, { ...cover, it: [] }, .9, { fade }); settle(1100).then(() => { if (dead) return; const t0 = performance.now(), len = introTime(cover); const step = () => { if (dead || !c.isConnected) return; const s = (performance.now() - t0) / 1000; if (s >= len) return run(); drawBoard(x, w, cover, .9, { in: s, fade }); raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); }); }
   return () => { dead = true; cancelAnimationFrame(raf); off(); };
 }
 // <canvas data-cv="키"> 를 살아있는 커버로 바꾼다. get(키) → cover

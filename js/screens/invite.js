@@ -29,7 +29,7 @@ export function headHtml(e, { edit } = {}) {
   const inn = titled(e), T = titleLook(e), t = e.theme_preset; needFont(T.f, e.title || '제목');
   const h1 = edit ? '' : html`<h1 class="${T.cls}" style="${raw(T.css)}">${e.title}</h1>`, full = isFull(e);
   return html`<div class="head ${inn ? 'inn' : ''}">${full ? '' : h1}
-  <div class="cov" data-d="${fmt.date(e.starts_at)}"><div class="art">${e.cover?.gif ? html`<img class="cv" src="${e.cover.url}" alt="">` : html`<canvas class="cv" role="img" aria-label="${e.title} 초대장 표지"></canvas>`}<div class="glare"></div></div>${t === 'y2k' ? html`<div class="cam"><b>REC</b><em>${fmt.stamp(e.starts_at)}</em><u></u></div>` : ''}</div>
+  <div class="cov"><div class="art">${e.cover?.gif ? html`<img class="cv" src="${e.cover.url}" alt="">` : html`<canvas class="cv" role="img" aria-label="${e.title} 초대장 표지"></canvas>`}<div class="glare"></div></div>${t === 'y2k' ? html`<div class="cam"><b><i></i>REC</b><em>${fmt.stamp(e.starts_at)}</em><u><i></i></u></div>` : t === 'film' ? html`<em class="cdt">${fmt.date(e.starts_at)}</em>` : ''}</div>
   ${t === 'brutal' ? html`<div class="tape" aria-hidden="true"><span>${raw((`오늘 뭐 각? 바로 이 각! ${fmt.near(e.starts_at)} ${fmt.hm(e.starts_at)} `).repeat(8).replace(/[<>&]/g, ''))}</span></div>` : ''}${full ? h1 : ''}</div>`;
 }
 // 날짜 줄. 하루를 넘기면 두 줄로
@@ -42,7 +42,7 @@ export function factsHtml(e, { lock, waiting, past, on } = {}) {
 // 표지를 살린다: 처음 열 때는 조각이 하나씩 붙고, 만지면 종이처럼 기운다
 export function lively(root, e, { intro } = {}) {
   const off = [], c = $('canvas.cv', root), mono = e.theme_preset === 'receipt' && e.cover?.kind !== 'board';
-  if (c && mono) { c.width = c.height = 600; const x = c.getContext('2d'); off.push(animate(c, t => { x.imageSmoothingEnabled = false; x.clearRect(0, 0, 600, 600); x.drawImage(dither(e.cover, 200, [22, 20, 24], t), 0, 0, 600, 600); }, false, t => Math.floor(t * 5))); } else if (c) off.push(showCover(c, e.cover, { intro }));
+  if (c && mono) { c.width = c.height = 600; const x = c.getContext('2d'); off.push(animate(c, t => { x.imageSmoothingEnabled = false; x.clearRect(0, 0, 600, 600); x.drawImage(dither(e.cover, 200, [22, 20, 24], t), 0, 0, 600, 600); }, false, t => Math.floor(t * 5))); } else if (c) off.push(showCover(c, e.cover, { intro, fade: isFull(e) }));
   const art = $('.art', root); if (art && !reduced()) { const mv = q => { const r = art.getBoundingClientRect(), x = clamp((q.clientX - r.left) / r.width, 0, 1), y = clamp((q.clientY - r.top) / r.height, 0, 1); art.classList.add('tilt'); art.style.transform = `rotateX(${(.5 - y) * 12}deg) rotateY(${(x - .5) * 15}deg) scale(.985)`; art.style.setProperty('--gx', x * 100 + '%'); art.style.setProperty('--gy', y * 100 + '%'); }, out = () => { art.classList.remove('tilt'); art.style.transform = ''; }; art.addEventListener('pointerdown', mv); art.addEventListener('pointermove', q => (q.pressure > 0 || q.pointerType === 'mouse') && mv(q)); ['pointerup', 'pointerleave', 'pointercancel'].forEach(k => art.addEventListener(k, out)); }
   return () => off.forEach(f => f());
 }

@@ -58,8 +58,8 @@ function dye(C, sd, r) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = i / W * 3.1, v = j / W * 3.1, wx = ns(u + 9, v + 3) * 2.2, wy = ns(u + 21, v + 17) * 2.2; let t = clamp((ns(u + wx, v + wy) * .72 + ns(u * 2.3 + 5, v * 2.3 + wx) * .28 - .2) / .6, 0, .9999) * 4; const k = Math.floor(t), f = sm(clamp((t - k - .18) / .64, 0, 1)), a = P[k % 4], b = P[(k + 1) % 4], o = (j * W + i) * 4; for (let z = 0; z < 3; z++) d.data[o + z] = a[z] + (b[z] - a[z]) * f; d.data[o + 3] = 255; }
   x.putImageData(d, 0, 0); return soften(c, 512);
 }
-function paint(c, e, g) {
-  const W = innerWidth, H = innerHeight, r = H / W, D = Math.min(2, devicePixelRatio || 1), put = (s, w = s.width, h = s.height) => { c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const z = Math.max(w / s.width, h / s.height); x.drawImage(s, (w - s.width * z) / 2, (h - s.height * z) / 2, s.width * z, s.height * z); return x; };
+function paint(c, e, g, W = innerWidth, H = innerHeight, D = Math.min(2, devicePixelRatio || 1)) {
+  const r = H / W, put = (s, w = s.width, h = s.height) => { c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const z = Math.max(w / s.width, h / s.height); x.drawImage(s, (w - s.width * z) / 2, (h - s.height * z) / 2, s.width * z, s.height * z); return x; };
   const C = cols(g), w = Math.min(1600, W * D);
   if (g.t === 'dye') return put(dye(C, +g.sd || 3, r));
   if (g.t === 'line') { c.width = 32; c.height = 512; const x = c.getContext('2d'), q = x.createLinearGradient(0, 0, 0, 512); C.forEach((v, i) => q.addColorStop(i / 3, v)); x.fillStyle = q; x.fillRect(0, 0, 32, 512); return; }
@@ -67,6 +67,19 @@ function paint(c, e, g) {
   const bl = clamp(g.bl ?? .5, 0, 1), sw = bl ? Math.round(12 + Math.pow(1 - bl, 2.2) * 380) : w; let s;
   if (g.t === 'cover') { s = mk(sw, sw * (e.cover.r || 1)); if (e.cover.kind === 'board') drawBoard(s.getContext('2d'), sw, { ...e.cover, mv: 0, ...(isFull(e) && e.cover.bg?.t !== 'poster' && (e.cover.it || []).length < 6 ? { it: [] } : {}) }, .9, { calm: true }); else drawCover(s.getContext('2d'), sw, e.cover, .9); } else { s = mk(sw, sw * r); drawBoard(s.getContext('2d'), sw, { r: s.height / s.width, bg: { t: 'img', u: g.u, gr: 0 }, it: [] }, .9); }
   put(bl ? soften(s, Math.min(900, w)) : s, bl ? Math.min(900, w) : w, (bl ? Math.min(900, w) : w) * r);
+}
+// 화면 배경 한 장을 그림으로 옮긴다 (공유 이미지, 시계 자리 색). V('--c1') 처럼 그 화면의 색을 읽어 준다
+const mix = (a, b, k) => { a = rgb(hex6(a)); b = rgb(hex6(b)); return '#' + a.map((v, i) => Math.round(v * k + b[i] * (1 - k)).toString(16).padStart(2, '0')).join(''); };
+export function backdrop(x, e, w, h, V, D = 1) {
+  const g = pgOf(e), th = e.theme_preset, C = [1, 2, 3, 4].map(i => hex6(V('--c' + i))), M = Math.max(w, h); x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); x.imageSmoothingQuality = 'high'; x.fillStyle = C[0]; x.fillRect(0, 0, w, h);
+  if (g && g.t !== 'mesh' && g.t !== 'solid') {
+    const c = mk(8, 8), q = g.t === 'dye' ? .14 : g.t === 'line' ? 0 : .03; paint(c, e, g, w, h, D); const T = h + 140, z = Math.max(w * (1 + 2 * q) / c.width, T * (1 + 2 * q) / c.height); if (g.t === 'line') x.drawImage(c, 0, 0, w, T); else x.drawImage(c, (w - c.width * z) / 2, (T - c.height * z) / 2, c.width * z, c.height * z);
+    if (g.t === 'img' || g.t === 'cover') { x.fillStyle = `rgba(${V('--pdim') || '255,255,255'},${clamp(+g.dim || 0, 0, .8)})`; x.fillRect(0, 0, w, h); }
+  } else if (!g && th === 'receipt') { x.fillStyle = '#c6c4c1'; x.fillRect(0, 0, w, h); x.fillStyle = '#bdbbb8'; for (let y = 0; y < h; y += 26) x.fillRect(0, y, w, 1); }
+  else if (!g && th === 'brutal') { x.globalAlpha = .16; x.fillStyle = '#000'; for (let b = 11; b < h; b += 22) for (let a = 11; a < w; a += 22) { x.beginPath(); x.arc(a, b, 1.8, 0, 7); x.fill(); } }
+  else { if (!g && th === 'film') { x.fillStyle = mix(V('--fc') || C[0], '#f1eeea', .09); x.fillRect(0, 0, w, h); x.globalAlpha = .14; } const R = M * .6, u = M * .07, v = M * .045; // 번지는 색 네 덩이 (화면에서 움직이는 것의 중간 자리)
+    for (const [a, b, c, s] of [[-.46 * M + R, -.64 * M + R, C[1], .08], [w + .74 * M - R, -.22 * M + R, C[2], .14], [-.70 * M + R, h + 140 + .58 * M - R, C[3], .14], [w + .50 * M - R, h + 140 + .78 * M - R, C[1], .06]]) { const X = a + u, Y = b + v, q = x.createRadialGradient(X, Y, 0, X, Y, R * 1.1), [r, z, l] = rgb(c); q.addColorStop(s, c); q.addColorStop(1, `rgba(${r},${z},${l},0)`); x.fillStyle = q; x.fillRect(0, 0, w, h); } }
+  x.restore();
 }
 export function paintPg(root, e) {
   const amb = $('.amb', root), g = pgOf(e); let c = $('canvas.pg', amb); if (!g || g.t === 'mesh' || g.t === 'solid') { c?.remove(); return () => {}; }
@@ -92,5 +105,13 @@ export const carry = (from, to) => { for (const k of ['pg', 'tt', 'tf', 'ds', 'l
 // 디자인이 정해 준 값(dz)과 내가 고른 값을 구분한다. 내가 고른 것만 디자인을 바꿔도 남는다
 export const own = (e, k) => { if (e.cover?.dz) e.cover.dz = e.cover.dz.filter(q => q !== k); };
 export function setLay(e, full) { const c = e.cover; own(e, 'ly'); if (full) { c.ly = 'full'; if (!c.pg) { c.pg = { t: 'cover', bl: 1, dim: .12 }; c.dz = [...(c.dz || []), 'pg']; } } else { delete c.ly; c.ly = 'card'; if (c.dz?.includes('pg')) { delete c.pg; own(e, 'pg'); } } }
-// 휴대폰 맨 위 시계 자리까지 표지 색이 이어지게 한다
-export function tintTop(e) { let col = ''; if (e) try { const c = mk(8, 8), x = c.getContext('2d', { willReadFrequently: true }); if (isFull(e)) { const s = mk(40, 50); drawBoard(s.getContext('2d'), 40, { ...e.cover, mv: 0 }, .9, { calm: true }); x.drawImage(s, 0, 0, 40, 3, 0, 0, 8, 8); const d = x.getImageData(0, 0, 8, 8).data, q = [0, 0, 0]; for (let i = 0; i < 256; i += 4) for (let j = 0; j < 3; j++) q[j] += d[i + j] / 64; col = `rgb(${q.map(Math.round)})`; } else { const r = document.querySelector('.inv'); col = r ? getComputedStyle(r).getPropertyValue('--c1').trim() : ''; } } catch {} document.body.style.backgroundColor = col; document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.dataset.o ||= m.content; m.content = col || m.dataset.o; }); }
+// 휴대폰 맨 위 시계 자리까지 색이 이어지게 한다. 맨 윗줄 색의 평균을 화면 바탕색으로 두고, 머리 부분(.ih::before)이 그 색에서 배경으로 스며든다
+let untint = () => {};
+export function tintTop(e) {
+  untint(); let tm; const calc = () => {
+    let col = ''; const r = e && document.querySelector('.inv'); if (e && !r) return untint();
+    if (r) try { const s = mk(40, 72), y = s.getContext('2d', { willReadFrequently: true }), cs = getComputedStyle(r); if (isFull(e)) drawBoard(y, 40, { ...e.cover, mv: 0 }, .9, { calm: true }); else backdrop(y, e, 40, 72, k => cs.getPropertyValue(k).trim()); const d = y.getImageData(0, 0, 40, 3).data, q = [0, 0, 0], n = d.length / 4; for (let i = 0; i < d.length; i += 4) for (let j = 0; j < 3; j++) q[j] += d[i + j] / n; col = `rgb(${q.map(Math.round).join(', ')})`; } catch {}
+    document.body.style.backgroundColor = col; r?.style.setProperty('--top', col || 'transparent'); document.querySelectorAll('meta[name=theme-color]').forEach(m => { m.dataset.o ||= m.content; m.content = col || m.dataset.o; });
+  };
+  const un = e ? onArt(() => { clearTimeout(tm); tm = setTimeout(calc, 220); }) : () => {}; untint = () => { un(); clearTimeout(tm); untint = () => {}; }; calc();
+}

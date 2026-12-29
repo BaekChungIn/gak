@@ -1,7 +1,7 @@
 // 꾸미기 스튜디오: 사진, 글자, 스티커, 낙서를 손으로 올려 초대장 표지를 만든다.
 import { $, $$, set, node, html, raw, I, clamp, toast, buzz, sheet, reduced, over } from './util.js';
 import { mk, img, onArt, F, domFont, lum } from './art/engine.js';
-import { drawBoard, drawItem, boxOf, hit, sizeOf, bindBoard, swapNum, BIND, FXS, FRAMES, SHAPES, TSTY, PATS, BACKS, EDGES, BRUSH, strokes, boardPal } from './art/board.js';
+import { drawBoard, drawItem, skin, boxOf, hit, sizeOf, bindBoard, swapNum, BIND, FXS, FRAMES, SHAPES, TSTY, PATS, BACKS, EDGES, BRUSH, strokes, boardPal } from './art/board.js';
 import { PROPS, PROP_C, TINT, CHARS, DOODLES, PAPERS } from './art/craft.js';
 import { DESIGNS, DCAT, SAY, inCat, makeDesign } from './art/designs.js';
 import { POSTERS, CATS, byId } from './art/posters.js';
@@ -31,8 +31,8 @@ export function openStudio(board, ev, { onDone, onClose, pin } = {}) {
   function freeze(id) { const n = b.it.findIndex(i => i.id === id), W = cv.width, a = mk(W, cv.height), c = mk(W, cv.height); drawBoard(a.getContext('2d'), W, b, .9, { to: n, calm: true }); drawBoard(c.getContext('2d'), W, b, .9, { from: n + 1, calm: true }); const i = b.it[n]; hold = { id, a, c, s: isTx(i) ? i.fs : i.s }; }
   function paint() {
     raf = 0; const W = cv.width, k = W / 1000; x.setTransform(1, 0, 0, 1, 0, 0); const i = it();
-    if (hold && i) { x.clearRect(0, 0, W, cv.height); x.drawImage(hold.a, 0, 0); x.save(); x.scale(k, k); drawItem(x, i, k * hold.s / (isTx(i) ? i.fs : i.s), .9, hold.out ? { a: .35 } : null); x.restore(); x.drawImage(hold.c, 0, 0); }
-    else if (pop && !reduced()) { const p = Math.min(1, (performance.now() - pop.t) / 320), e = 1 - Math.pow(1 - p, 3), j = { z: .55 + .45 * e + Math.sin(p * Math.PI) * .16, a: Math.min(1, p * 4), r: (1 - e) * -14 }; const n = b.it.findIndex(q => q.id === pop.id); drawBoard(x, W, b, .9, { to: n, calm: true }); x.save(); x.scale(k, k); if (b.it[n]) drawItem(x, b.it[n], k, .9, j); x.restore(); drawBoard(x, W, b, .9, { from: n + 1, calm: true }); if (p < 1) ask(); else pop = null; }
+    if (hold && i) { x.clearRect(0, 0, W, cv.height); x.drawImage(hold.a, 0, 0); x.save(); x.scale(k, k); drawItem(x, skin(b, i), k * hold.s / (isTx(i) ? i.fs : i.s), .9, hold.out ? { a: .35 } : null); x.restore(); x.drawImage(hold.c, 0, 0); }
+    else if (pop && !reduced()) { const p = Math.min(1, (performance.now() - pop.t) / 320), e = 1 - Math.pow(1 - p, 3), j = { z: .55 + .45 * e + Math.sin(p * Math.PI) * .16, a: Math.min(1, p * 4), r: (1 - e) * -14 }; const n = b.it.findIndex(q => q.id === pop.id); drawBoard(x, W, b, .9, { to: n, calm: true }); x.save(); x.scale(k, k); if (b.it[n]) drawItem(x, skin(b, b.it[n]), k, .9, j); x.restore(); drawBoard(x, W, b, .9, { from: n + 1, calm: true }); if (p < 1) ask(); else pop = null; }
     else drawBoard(x, W, b, .9, { calm: true }); frame();
   }
   function frame() {

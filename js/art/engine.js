@@ -42,6 +42,7 @@ export function img(url) {
 }
 // 지금 받고 있는 그림이 다 올 때까지 (길어도 ms까지만) 기다린다
 export const settle = (ms = 900) => new Promise(r => { const t0 = performance.now(), f = () => { if (performance.now() - t0 > ms || ![...imgs.values()].some(o => !o.ok && !o.err)) r(); else setTimeout(f, 40); }; setTimeout(f, 30); });
+export const loading = () => [...imgs.values()].some(o => !o.ok && !o.err);
 export const spriteUrl = (n, small) => `art/${small ? 's/' : ''}${n}.webp`;
 
 // ── 레이어 캐시 (글자 효과처럼 비싼 것) ──

@@ -23,7 +23,7 @@ export const FRAMES = [['none', '없음'], ['cut', '스티커'], ['marker', '마
 const PAD = { polaroid: [.055, .055, .20, .055], film: [.02, .115, .02, .115], torn: [.03, .03, .03, .03], stamp: [.075, .075, .075, .075], white: [.03, .03, .03, .03] };
 const dims = it => { const a = SQ.has(it.sh) ? 1 : it.a || 1, [t, r, b, l] = PAD[it.bd] || [0, 0, 0, 0], iw = 1 - l - r, ih = iw * a; return { t, l, iw, ih, h: ih + t + b }; };
 function shape(x, k, w, h) {
-  x.beginPath(); if (k === 'round') return rr(x, 0, 0, w, h, Math.min(w, h) * .12); if (k === 'circle') return x.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 7); if (k === 'arch') { x.moveTo(0, h); x.lineTo(0, w / 2); x.arc(w / 2, w / 2, w / 2, Math.PI, 0); x.lineTo(w, h); return x.closePath(); }
+  x.beginPath(); if (k === 'soft') return rr(x, 0, 0, w, h, Math.min(w, h) * .034); if (k === 'round') return rr(x, 0, 0, w, h, Math.min(w, h) * .12); if (k === 'circle') return x.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, 7); if (k === 'arch') { x.moveTo(0, h); x.lineTo(0, w / 2); x.arc(w / 2, w / 2, w / 2, Math.PI, 0); x.lineTo(w, h); return x.closePath(); }
   if (k === 'heart') { const s = v => v / 100 * w, b = (...a) => x.bezierCurveTo(...a.map(s)); x.moveTo(s(50), s(94)); b(30, 76, 1, 58, 1, 32); b(1, 12, 18, 3, 32, 8); b(42, 12, 48, 20, 50, 28); b(52, 20, 58, 12, 68, 8); b(82, 3, 99, 12, 99, 32); b(99, 58, 70, 76, 50, 94); return x.closePath(); }
   if (k === 'star') { for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, q = i % 2 ? .235 : .53; x.lineTo(w / 2 + Math.cos(a) * q * w, w * .53 + Math.sin(a) * q * w); } x.closePath(); x.lineJoin = 'round'; return; }
   if (k === 'flower') { const n = 8; for (let i = 0; i <= 120; i++) { const a = i / 120 * PI2, q = w * (.43 + .065 * Math.cos(a * n)); x.lineTo(w / 2 + Math.cos(a) * q, w / 2 + Math.sin(a) * q); } return x.closePath(); }
@@ -59,7 +59,7 @@ const source = u => { if (!/^[ckb]:[a-z0-9]{2,16}$/.test(u || '') && !mineUrl(u)
 function photo(it, k) {
   const W = step(it.s * U * k), key = ['p', it.u, it.a, it.sh, it.fx, it.bd, it.bc, it.c1, it.c2, W, it.cx, it.cy, it.cz, it.fl, it.sd, it.bd === 'marker' || it.bd === 'torn' ? it.id : 0].join('|');
   return cached(key, () => {
-    const o = source(it.u), D = dims(it), iw = Math.max(2, D.iw * W | 0), ih = Math.max(2, D.ih * W | 0), M = Math.ceil(W * .085) + 6, H = Math.ceil(D.h * W), out = mk(W + M * 2, H + M * 2), x = out.getContext('2d'); out.M = M; out.W = W; out.H = H; out.wait = !o.ok && !o.err;
+    const o = source(it.u), D = dims(it), iw = Math.max(2, D.iw * W | 0), ih = Math.max(2, D.ih * W | 0), M = Math.ceil(W * (it.sh === 'soft' ? .15 : .085)) + 6, H = Math.ceil(D.h * W), out = mk(W + M * 2, H + M * 2), x = out.getContext('2d'); out.M = M; out.W = W; out.H = H; out.wait = !o.ok && !o.err;
     const ic = mk(iw, ih), q = ic.getContext('2d', { willReadFrequently: true }); if (it.fl) { q.fillStyle = it.fl; q.fillRect(0, 0, iw, ih); } if (o.ok) { const z = Math.max(iw / o.w, ih / o.h) * (it.cz || 1), w = o.w * z, h = o.h * z; q.drawImage(o.el, 0, 0, o.w, o.h, (iw - w) / 2 + (it.cx || 0) * (w - iw) / 2, (ih - h) / 2 + (it.cy || 0) * (h - ih) / 2, w, h); filter(ic, it.fx, it.c1, it.c2); } else if (!/^[ckb]:/.test(it.u || '')) { q.fillStyle = 'rgba(120,110,130,.18)'; q.fillRect(0, 0, iw, ih); }
     if (it.bd === 'torn') { q.globalCompositeOperation = 'destination-in'; torn(q, iw, ih, W * .010, seedOf({ id: it.id, k: 'a' })); q.fillStyle = '#000'; q.fill(); } else if (it.sh && it.sh !== 'rect') { q.globalCompositeOperation = 'destination-in'; shape(q, it.sh, iw, ih); q.fillStyle = '#000'; q.fill(); }
     x.translate(M, M); const sh = (b, y, a) => { x.shadowColor = `rgba(25,12,25,${a})`; x.shadowBlur = b; x.shadowOffsetY = y; }, no = () => { x.shadowColor = 'transparent'; x.shadowBlur = x.shadowOffsetY = 0; }, L = D.l * W, T = D.t * W;
@@ -68,7 +68,7 @@ function photo(it, k) {
     else if (it.bd === 'film') { sh(W * .04, W * .015, .30); x.fillStyle = '#15110f'; x.fillRect(0, 0, W, H); no(); x.drawImage(ic, L, T); x.globalCompositeOperation = 'destination-out'; const n = Math.round(H / (W * .085)); for (let i = 0; i < n; i++) for (const a of [W * .03, W * .925]) { rr(x, a, (i + .25) * H / n, W * .045, H / n * .5, W * .010); x.fill(); } x.globalCompositeOperation = 'source-over'; }
     else if (it.bd === 'torn') { sh(W * .04, W * .015, .28); torn(x, W, H, W * .012, seedOf({ id: it.id, k: 'b' })); x.fillStyle = it.bc || '#fffdf8'; x.fill(); no(); x.drawImage(ic, L, T); }
     else if (it.bd === 'stamp') { const n = 14, m = Math.max(6, Math.round(n * H / W)); sh(W * .035, W * .012, .26); x.fillStyle = it.bc || '#fffdf6'; x.fillRect(0, 0, W, H); no(); x.drawImage(ic, L, T); holes(x, perf(W, H, n, m), W * .021); }
-    else { if (it.sd !== 0) sh(W * .035, W * .014, .22); x.drawImage(ic, 0, 0); no(); if (it.bd === 'tape') for (const [a, b, r, i] of [[W * .02, H * .02, -.7, 1], [W * .98, H * .02, .7, 2]]) { x.save(); x.translate(a, b); x.rotate(r); const w = W * .26; x.translate(-w / 2, -w * .16); shadowScale(w / 400); x.scale(w / 400, w / 400); PAPERS.tape[2](x, 400, 124, it.bc || '#f6e7bd', i); x.restore(); } }
+    else { if (it.sd !== 0) it.sh === 'soft' ? sh(W * .10, W * .034, .34) : sh(W * .035, W * .014, .22); x.drawImage(ic, 0, 0); no(); if (it.bd === 'tape') for (const [a, b, r, i] of [[W * .02, H * .02, -.7, 1], [W * .98, H * .02, .7, 2]]) { x.save(); x.translate(a, b); x.rotate(r); const w = W * .26; x.translate(-w / 2, -w * .16); shadowScale(w / 400); x.scale(w / 400, w / 400); PAPERS.tape[2](x, 400, 124, it.bc || '#f6e7bd', i); x.restore(); } }
     return out;
   });
 }
@@ -182,10 +182,18 @@ export function drawItem(x, it, k, t = 0, j) {
 const wob = (it, q, k) => { const r = rng(hashStr(it.id + ':' + q) % 99991 + 1), a = (it.b ? .4 : 1) * k; return { x: (r() - .5) * .007 * a, y: (r() - .5) * .007 * a, r: (r() - .5) * 1.9 * a }; };
 const pin = (it, i, n, s) => { const st = .12 + i * Math.min(.075, 1.15 / n), p = clamp((s - st) / .34, 0, 1); if (p <= 0) return null; const e = 1 - Math.pow(1 - p, 3), big = it.t !== 'txt' && it.s > .7, d = i % 2 ? 1 : -1; return { a: Math.min(1, p * 3.5) * (it.o ?? 1), z: big ? 1 + (1 - e) * .10 : 1 + (1 - e) * .55 - Math.sin(p * Math.PI) * .045, r: (1 - e) * d * (big ? 5 : 15), y: big ? (1 - e) * .16 : 0 }; };
 export const introTime = b => .12 + Math.min(1.15, (b.it?.length || 0) * .075) + .36;
+// 화면 가득 표지(o.fade)는 아래로 갈수록 배경에 스며든다. 제목 자리까지 내려오지 않는 사진과 스티커는 바래지 않게 그 위에 그린다
+const FADE = [[0, 0], [.54, 0], [.70, .26], [.88, .78], [1, 1]];
+const melt = (x, H) => { const g = x.createLinearGradient(0, 0, 0, H); for (const [p, a] of FADE) g.addColorStop(p, `rgba(0,0,0,${a})`); x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(0, 0, U, H + 9); x.restore(); };
+const foot = it => { const { y, w, h, r } = boxOf(it), a = r * Math.PI / 180; return y + (Math.abs(Math.sin(a)) * w + Math.abs(Math.cos(a)) * h) / 2; };
+// 화면 가득 표지에 올린 사진은 앨범 그림처럼 모서리를 아주 살짝 굴린다 (모양이나 테두리를 고른 사진은 그대로)
+export const skin = (b, it) => b.ly === 'full' && it.t === 'img' && !/^[ckb]:/.test(it.u || '') && (!it.sh || it.sh === 'rect') && (!it.bd || it.bd === 'none') ? { ...it, sh: 'soft' } : it;
 export function drawBoard(ctx, W, b, t = 0, o = {}) {
-  const k = W / U, H = U * (b.r || 1), L = b.it || [], q = b.mv && !o.calm ? Math.floor(t * 4) : 0; ctx.save(); ctx.scale(k, k); ctx.beginPath(); ctx.rect(0, 0, U, H); ctx.clip();
+  const k = W / U, H = U * (b.r || 1), L = b.it || [], q = b.mv && !o.calm ? Math.floor(t * 4) : 0; ctx.save(); ctx.scale(k, k); if (o.fade) ctx.clearRect(0, 0, U, H + 9); ctx.beginPath(); ctx.rect(0, 0, U, H + (o.fade ? 9 : 0)); ctx.clip();
   if (!o.from) { ground(ctx, b, H, k, t); edge(ctx, b.fr, H); }
-  for (let i = o.from || 0; i < Math.min(L.length, o.to ?? L.length); i++) { const it = L[i]; if (it.id === o.skip) continue; let j = null; if (o.in != null) { j = pin(it, i, L.length, o.in); if (!j) continue; } else if (q && !it.nw && (it.t === 'txt' || it.s < .72)) j = wob(it, q, 1); try { drawItem(ctx, it, k, t, j); } catch (e) { console.error(e); } }
+  let cut = o.fade ? L.findLastIndex(it => foot(it) > (b.r || 1) - .19) : -2; if (cut === -1) { melt(ctx, H); cut = -2; }
+  for (let i = o.from || 0; i < Math.min(L.length, o.to ?? L.length); i++) { if (cut >= 0 && i === cut + 1) { melt(ctx, H); cut = -2; } const it = skin(b, L[i]); if (it.id === o.skip) continue; let j = null; if (o.in != null) { j = pin(it, i, L.length, o.in); if (!j) continue; } else if (q && !it.nw && (it.t === 'txt' || it.s < .72)) j = wob(it, q, 1); try { drawItem(ctx, it, k, t, j); } catch (e) { console.error(e); } }
+  if (cut >= 0) melt(ctx, H);
   if (o.ov && b.ov) for (const it of b.ov) try { ctx.save(); if (lum(it.c || '#000') > .8) { ctx.shadowColor = 'rgba(0,0,0,.42)'; ctx.shadowBlur = W * .05; } drawItem(ctx, it.b === 'title' && b.dz?.includes('tf') ? { ...it, f: TF[b.d] || 'ui' } : it, k, t); ctx.restore(); } catch (e) { console.error(e); } // 목록에서만 보이는 제목 (초대장에서는 진짜 글자로 쓴다)
   ctx.restore();
 }

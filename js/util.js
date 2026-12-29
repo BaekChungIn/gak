@@ -53,11 +53,13 @@ let tt; export function toast(msg, icon) {
   let el = $('#toast'); if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.append(el); }
   el.innerHTML = (icon ? `<img src="${esc(/^(https:|data:image)/.test(icon) ? icon : `art/av/${icon.split('~')[0]}.webp`)}" alt="">` : '') + `<span>${esc(msg)}</span>`; el.className = 'on'; clearTimeout(tt); tt = setTimeout(() => el.className = '', 2600);
 }
+// 아이폰 사파리(iOS 26)는 화면 맨 위와 맨 아래에 붙은 얇은 띠의 색으로 시계 자리와 주소창 자리를 칠한다. 창을 열면 위는 어두워진 바탕색, 아래는 창 색으로 맞춰서 화면 끝까지 이어져 보이게 한다
+const edges = () => { const c = (getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g) || [255, 255, 255]).slice(0, 3).map(v => Math.round(v * .68)); return html`<i class="s-ed t" data-x style="background:rgb(${c.join()})"></i><i class="s-ed b"></i>`; };
 let openSheet = null;
 export function closeSheet() { openSheet?.close(); }
 export function sheet({ title, body, cls = '', onClose }) {
   closeSheet();
-  const el = node(html`<div class="sheet-wrap ${cls}"><div class="sheet-dim" data-x></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${title || '메뉴'}"><div class="sheet-grab" data-x><i></i></div>${title ? html`<header><h2>${title}</h2><button class="ib" data-x aria-label="닫기">${raw(I.x)}</button></header>` : ''}<div class="sheet-body"></div></section></div>`);
+  const el = node(html`<div class="sheet-wrap ${cls}"><div class="sheet-dim" data-x></div><section class="sheet" role="dialog" aria-modal="true" aria-label="${title || '메뉴'}"><div class="sheet-grab" data-x><i></i></div>${title ? html`<header><h2>${title}</h2><button class="ib" data-x aria-label="닫기">${raw(I.x)}</button></header>` : ''}<div class="sheet-body"></div></section>${edges()}</div>`);
   const box = $('.sheet', el), bodyEl = $('.sheet-body', el); if (body) set(bodyEl, body); document.body.append(el); const back = document.activeElement;
   const api = { el, body: bodyEl, close() { if (openSheet !== api) return; openSheet = null; el.classList.remove('on'); setTimeout(() => el.remove(), 320); back?.focus?.({ preventScroll: true }); onClose?.(); } };
   openSheet = api; over(el, api.close); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
