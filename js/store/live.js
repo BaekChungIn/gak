@@ -10,32 +10,43 @@ async function commons(s) {
 }
 import { setMine } from '../kinds.js';
 export function create(CFG) {
-  let sb, user = null, me = null; const ids = new Map(), signed = new Map(), mark = () => { try { localStorage.setItem('gak:login-back', JSON.stringify({ t: Date.now(), h: location.hash })); } catch {} }; // 로그인하고 보던 화면으로 돌아오기
+  let sb, mail, user = null, me = null, back = null; const ways = { google: false, kakao: false, email: true }, subs = new Set(), keep = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch {} }, read = k => { try { return localStorage.getItem(k); } catch { return null; } }; const ids = new Map(), signed = new Map(), mark = () => { try { localStorage.setItem('gak:login-back', JSON.stringify({ t: Date.now(), h: location.hash })); } catch {} }; // 로그인하고 보던 화면으로 돌아오기
   const rpc = async (f, a) => { const { data, error } = await sb.rpc(f, a); if (error) throw new Error(!user && (error.code === '42501' || /permission denied/.test(error.message)) ? 'need_login' : error.message || error.code); return data; };
   const chk = r => { if (r.error) throw new Error(r.error.message); return r.data; };
-  const loadMe = async () => { if (!user) return me = null; const [a, b] = await Promise.all([sb.from('profiles').select('*').eq('id', user.id).maybeSingle(), sb.from('profile_private').select('*').eq('id', user.id).maybeSingle()]); const p = a.data || {}, q = b.data || {}; setMine(q.kinds); return me = { id: user.id, nickname: p.nickname || '각쟁이', avatar: p.avatar || 'gamza', guest: !!user.is_anonymous, fresh: !user.is_anonymous && (p.nickname || '각쟁이') === '각쟁이' || !user.is_anonymous && !!user.created_at && Date.now() - Date.parse(user.created_at) < 9e5 && !named(), attended: p.attended_count || 0, noshow: p.noshow_count || 0, gender: q.gender, birth_year: q.birth_year, bank_info: q.bank_info || '', toss_link: q.toss_link || '', kakaopay_link: q.kakaopay_link || '', kinds: q.kinds || [] }; };
-  const named = () => { try { return localStorage.getItem('gak:named') === user.id; } catch { return true; } };
+  const loadMe = async () => { if (!user) return me = null; const [a, b] = await Promise.all([sb.from('profiles').select('*').eq('id', user.id).maybeSingle(), sb.from('profile_private').select('*').eq('id', user.id).maybeSingle()]); const p = a.data || {}, q = b.data || {}; setMine(q.kinds); return me = { id: user.id, nickname: p.nickname || '각쟁이', avatar: p.avatar || 'gamza', guest: !!user.is_anonymous, fresh: !user.is_anonymous && (p.nickname || '각쟁이') === '각쟁이', hint: user.user_metadata?.name || '', attended: p.attended_count || 0, noshow: p.noshow_count || 0, gender: q.gender, birth_year: q.birth_year, bank_info: q.bank_info || '', toss_link: q.toss_link || '', kakaopay_link: q.kakaopay_link || '', kinds: q.kinds || [], agree: q.agree || {}, prefs: q.prefs || {}, admin: !!q.is_admin, char: p.char_url || null, char_on: !!p.char_on, email: user.email || user.new_email || '', pend: user.new_email || '', confirmed: !!(user.email_confirmed_at || user.confirmed_at), how: (user.identities || []).map(i => i.provider) }; };
   const guest = async () => { if (user) return; user = chk(await sb.auth.signInAnonymously()).user; await loadMe(); };
-  const here = () => location.origin + location.pathname;
+  const here = () => location.origin + location.pathname.replace(/index\.html$/, ''), fail = e => new Error(e.code || e.message || 'auth');
+  // 로그인하면 비회원으로 만든 초대장, 참석, 추억을 그 계정으로 옮긴다. 옮길 때 쓰는 쪽지는 이 기기에만 둔다
+  const ticket = async () => { if (!user?.is_anonymous) return; try { const t = await rpc('guest_ticket'); if (t) keep('gak:move', t); } catch (e) { console.warn(e); } };
+  const settle = async u => { if (u) user = u; if (!user || user.is_anonymous) return loadMe(); const t = read('gak:move'); if (t) await rpc('take_guest', { p_token: t }).then(() => keep('gak:move', null)).catch(e => console.warn(e)); await loadMe(); const g = user.user_metadata?.agree; if (!me.agree.at && g?.must) try { me.agree = await rpc('save_agree', { p: { must: true, ver: String(g.ver || ''), ...(g.loc ? { loc: true } : {}), ...(g.media ? { media: true } : {}) } }); } catch (e) { console.warn(e); } return me; };
+  const tell = () => subs.forEach(f => f(me));
   const uuid = () => crypto.randomUUID();
   return {
     mode: 'live',
     async init() {
-      const createClient = await sdk(); sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: 'pkce' } });
-      const q = new URLSearchParams(location.search + '&' + location.hash.slice(1)), dup = q.get('error_code') === 'identity_already_exists';
-      fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseKey } }).then(r => r.json()).then(d => { if (d?.external) CFG.login.kakao = !!d.external.kakao; }).catch(() => {}); // 카카오 로그인을 켜면 버튼이 저절로 생긴다
-      user = (await sb.auth.getSession()).data.session?.user || null; await loadMe(); sb.auth.onAuthStateChange((_, s) => { const n = s?.user || null; if (n?.id !== user?.id || n?.is_anonymous !== user?.is_anonymous) { user = n; setTimeout(loadMe); } });
-      if (dup) { history.replaceState(null, '', here()); await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: here() } }); } // 이미 가입한 카카오 계정이면 그 계정으로 로그인
+      const createClient = await sdk(), q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1)), code = q.get('code'), at = h.get('access_token'), rt = h.get('refresh_token'), bad = h.get('error_code') || q.get('error_code') || h.get('error') || q.get('error');
+      if (code || at || bad) history.replaceState(null, '', location.pathname); // 주소에 남은 열쇠는 바로 지운다
+      sb = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: 'pkce', detectSessionInUrl: false } });
+      // 메일 링크는 어느 브라우저에서 열어도 되게 따로 보낸다. 이 창구는 로그인 상태를 저장하지 않는다
+      mail = createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { flowType: 'implicit', detectSessionInUrl: false, persistSession: false, autoRefreshToken: false, storageKey: 'gak-mail' } });
+      fetch(`${CFG.supabaseUrl}/auth/v1/settings`, { headers: { apikey: CFG.supabaseKey } }).then(r => r.json()).then(d => { const x = d?.external || {}; ways.google = !!x.google; ways.kakao = CFG.login.kakao = !!x.kakao; ways.email = x.email !== false; }).catch(() => {}); // 구글이나 카카오를 켜면 버튼이 저절로 생긴다
+      if (at && rt) { const r = await sb.auth.setSession({ access_token: at, refresh_token: rt }); back = r.error ? { bad: 'otp_expired' } : { type: h.get('type') || 'signup' }; } else if (code) { const r = await sb.auth.exchangeCodeForSession(code); back = r.error ? { bad: r.error.code || 'code' } : { type: 'social' }; } else if (bad) back = { bad };
+      user = (await sb.auth.getSession()).data.session?.user || null; await settle();
+      sb.auth.onAuthStateChange((_, s) => { const n = s?.user || null; if (n?.id !== user?.id || n?.is_anonymous !== user?.is_anonymous) { user = n; setTimeout(() => settle().then(tell)); } });
     },
+    back: () => { const b = back; back = null; return b; }, ways: () => ways, onMe(f) { subs.add(f); return () => subs.delete(f); },
     me: () => me,
-    async login(how, o = {}) {
-      if (how !== 'code') mark();
-      if (how === 'kakao') { if (user?.is_anonymous) { const r = await sb.auth.linkIdentity({ provider: 'kakao', options: { redirectTo: here() } }); if (!r.error) return new Promise(() => {}); } chk(await sb.auth.signInWithOAuth({ provider: 'kakao', options: { redirectTo: here() } })); return new Promise(() => {}); }
-      if (how === 'email') { chk(await sb.auth.signInWithOtp({ email: o.email, options: { emailRedirectTo: here() } })); return null; }
-      if (how === 'code') { user = chk(await sb.auth.verifyOtp({ email: o.email, token: o.code, type: 'email' })).user; return loadMe(); }
-    },
-    async logout() { await sb.auth.signOut(); user = me = null; },
-    async updateMe(p) { await guest(); await rpc('set_profile', { p }); if (p.nickname) try { localStorage.setItem('gak:named', user.id); } catch {} await loadMe(); },
+    async signUp({ email, password, agree }) { await ticket(); mark(); const r = await mail.auth.signUp({ email, password, options: { emailRedirectTo: here(), data: { agree } } }); if (r.error) throw fail(r.error); if (r.data.user && !r.data.session && !r.data.user.identities?.length) throw new Error('user_already_exists'); if (r.data.session) { await sb.auth.setSession(r.data.session); await settle(r.data.user); return me; } return { mail: true }; },
+    async signIn({ email, password }) { await ticket(); const r = await sb.auth.signInWithPassword({ email, password }); if (r.error) throw fail(r.error); return settle(r.data.user); },
+    async verifyCode(email, token) { await ticket(); const r = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (r.error) throw fail(r.error); return settle(r.data.user); },
+    async resend(email) { const r = await mail.auth.resend({ type: 'signup', email, options: { emailRedirectTo: here() } }); if (r.error) throw fail(r.error); },
+    async forgot(email) { mark(); const r = await mail.auth.resetPasswordForEmail(email, { redirectTo: here() }); if (r.error) throw fail(r.error); },
+    async social(provider) { await ticket(); mark(); const r = await sb.auth.signInWithOAuth({ provider, options: { redirectTo: here(), ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}) } }); if (r.error) throw fail(r.error); return new Promise(() => {}); },
+    // 지금 비밀번호를 확인하면서 새로 로그인한 상태로 바꾼다
+    async setPassword(password, old) { if (old != null) { const r = await mail.auth.signInWithPassword({ email: user.email, password: old }); if (r.error) throw new Error(r.error.code === 'invalid_credentials' ? 'wrong_password' : r.error.code || r.error.message); await sb.auth.setSession(r.data.session); } const r = await sb.auth.updateUser({ password }); if (r.error) throw fail(r.error); if (r.data.user) user = r.data.user; await loadMe(); },
+    async logout(all) { const r = await sb.auth.signOut({ scope: all ? 'global' : 'local' }); if (r?.error && all) throw fail(r.error); user = me = null; keep('gak:move', null); tell(); },
+    async bye() { const t = (await sb.auth.getSession()).data.session?.access_token, r = await fetch(`${CFG.supabaseUrl}/functions/v1/bye`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: CFG.supabaseKey, authorization: `Bearer ${t}` }, body: JSON.stringify({ sure: '탈퇴' }) }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'leave_failed'); await sb.auth.signOut({ scope: 'local' }).catch(() => {}); user = me = null; try { Object.keys(localStorage).filter(k => /^gak:/.test(k)).forEach(k => localStorage.removeItem(k)); } catch {} tell(); },
+    async updateMe(p) { await guest(); await rpc('set_profile', { p }); await loadMe(); },
     feed: ({ region, template, q, liked } = {}) => rpc('get_feed', { p_region: region || null, p_template: template || null, p_q: q || null, p_liked: !!liked }),
     // 팟 찾기: 마감, 관심, 채팅
     pot: s => rpc('get_pot', { p_slug: s }), async like(s, on) { await guest(); return rpc('like_event', { p_slug: s, p_on: on }); }, setDeadline: (s, at) => rpc('set_deadline', { p_slug: s, p_at: at || null }), async saveKinds(L) { await guest(); await rpc('save_kinds', { p: L }); me.kinds = L; setMine(L); },
@@ -61,6 +72,28 @@ export function create(CFG) {
     async keepPhoto(s, q) { const path = `${ids.get(s)}/${user.id}/${uuid()}.jpg`, B = sb.storage.from('memory'), o = { contentType: 'image/jpeg', cacheControl: '31536000' }; await Promise.all([[path, q.big], [path.replace('.jpg', '_s.jpg'), q.small]].map(async ([n, b]) => chk(await B.upload(n, b, o)))); return rpc('add_memory', { p_slug: s, p: { kind: q.kind || 'photo', path, w: q.w, h: q.h } }); },
     async dropMemory(_, m) { if (m.path) await sb.storage.from('memory').remove([m.path, m.path.replace('.jpg', '_s.jpg')]).catch(() => {}); await rpc('delete_memory', { p_id: m.id }); },
     async memUrls(L, small) { const out = {}, now = Date.now(); for (const film of [false, true]) { const Q = L.filter(m => m.path && !!m.film === film), nm = m => small && !film ? m.path.replace('.jpg', '_s.jpg') : m.path, need = Q.filter(m => !(signed.get(nm(m))?.t > now)); for (let i = 0; i < need.length; i += 100) { const N = need.slice(i, i + 100), r = chk(await sb.storage.from(film ? 'film' : 'memory').createSignedUrls(N.map(nm), 3600)); N.forEach((m, k) => r[k]?.signedUrl && signed.set(nm(m), { u: r[k].signedUrl, t: now + 3e6 })); } Q.forEach(m => out[m.id] = signed.get(nm(m))?.u); } return out; },
+    // 일상 공유: 파일을 먼저 비공개 저장소에 올리고 한 줄을 남긴다. 같은 시간에 다시 올리면 옛 파일은 지운다
+    async day(s) { if (!user) throw new Error('not_member'); const d = await rpc('get_day', { p_slug: s }); if (d) ids.set(s, d.event.id); return d; },
+    async addDay(s, q) {
+      if (!ids.has(s)) await this.day(s); const key = `${ids.get(s)}/${user.id}/${uuid()}`, B = sb.storage.from('daily'), up = (n, b, t) => B.upload(n, b, { contentType: t, cacheControl: '31536000' }).then(chk), type = { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg' }[q.ext];
+      await Promise.all([up(`${key}.${q.ext}`, q.blob, type), up(key + '_t.jpg', q.thumb, 'image/jpeg'), ...(q.map ? [up(key + '_m.jpg', q.map, 'image/jpeg')] : [])]);
+      try { const r = await rpc('add_daily', { p_slug: s, p: { kind: q.kind, key, ext: q.ext, w: q.w, h: q.h, ms: q.ms || 0, sound: !!q.sound, deco: q.deco, reel: q.reel, slot: q.slot } }); if (r.old) B.remove([`${r.old.key}.${r.old.ext}`, r.old.key + '_t.jpg', r.old.key + '_m.jpg']).catch(() => {}); return r; } catch (e) { B.remove([`${key}.${q.ext}`, key + '_t.jpg', key + '_m.jpg']).catch(() => {}); throw e; }
+    },
+    editDay: (id, p) => rpc('edit_daily', { p_id: id, p }), reactDay: (id, k) => rpc('react_daily', { p_id: id, p_sticker: k || null }),
+    async dropDay(m) { await sb.storage.from('daily').remove([`${m.key}.${m.ext}`, m.key + '_t.jpg', m.key + '_m.jpg']).catch(() => {}); await rpc('drop_daily', { p_id: m.id }); },
+    // what: v 원본, t 작은 그림, m 지도 스티커 그림
+    async dayUrls(L, what = 'v') { const nm = m => what === 'v' ? `${m.key}.${m.ext}` : `${m.key}_${what}.jpg`, now = Date.now(), need = L.filter(m => !(signed.get(nm(m))?.t > now)); for (let i = 0; i < need.length; i += 100) { const N = need.slice(i, i + 100), r = chk(await sb.storage.from('daily').createSignedUrls(N.map(nm), 3600)); N.forEach((m, k) => r[k]?.signedUrl && signed.set(nm(m), { u: r[k].signedUrl, t: now + 3e6 })); } return Object.fromEntries(L.map(m => [m.id, signed.get(nm(m))?.u]).filter(x => x[1])); },
+    // 캐릭터: 온몸과 얼굴 그림 한 쌍
+    async putChar(full, head) { await guest(); const id = 'c_' + uuid().replace(/-/g, '').slice(0, 16), ext = full.type === 'image/webp' ? 'webp' : 'png', B = sb.storage.from('covers'), a = `${user.id}/${id}.${ext}`, b = `${user.id}/${id}_h.${ext}`; await Promise.all([[a, full], [b, head]].map(([n, f]) => B.upload(n, f, { contentType: f.type, cacheControl: '31536000' }).then(chk))); return B.getPublicUrl(a).data.publicUrl; },
+    // 예전 캐릭터 그림은 남겨 두지 않는다
+    async dropChar(u = me?.char, keepMe) { const h = String(u || '').replace(/\.(png|webp)$/, '_h.$1'), n = String(u || '').split('/object/public/covers/')[1]; if (!u) return; if (!keepMe) await this.updateMe({ char_url: '', char_on: false, ...(me.avatar === h ? { avatar: 'gamza' } : {}) }); if (n && me.avatar !== h && me.char !== u) await sb.storage.from('covers').remove([n, n.replace(/\.(png|webp)$/, '_h.$1')]).catch(() => {}); },
+    eventChar: (s, u) => rpc('set_event_char', { p_slug: s, p_url: u || null }), myCat: (s, c) => rpc('set_my_cat', { p_slug: s, p_cat: c || null }),
+    // 동의, 친구, 문의
+    async agree(p) { await guest(); const a = await rpc('save_agree', { p }); if (me) me.agree = a; return a; },
+    async wipeMedia() { const r = await rpc('wipe_media'); for (const b of ['daily', 'memory']) for (let i = 0; i < (r[b] || []).length; i += 100) await sb.storage.from(b).remove(r[b].slice(i, i + 100)).catch(() => {}); await loadMe(); },
+    friends: () => rpc('my_friends'), newCode: () => rpc('new_friend_code'), findFriend: c => rpc('find_friend', { p_code: c }), askFriend: c => rpc('ask_friend', { p_code: c }), answerFriend: (id, ok) => rpc('answer_friend', { p_id: id, p_ok: !!ok }), dropFriend: (id, block) => rpc('drop_friend', { p_id: id, p_block: !!block }),
+    inviteFriends: (s, L) => rpc('invite_friends', { p_slug: s, p_ids: L }), async invites() { return user ? rpc('my_invites') : []; }, blocks: () => rpc('my_blocks'), async unblock(id) { chk(await sb.from('user_blocks').delete().eq('blocker_id', user.id).eq('blocked_id', id)); },
+    async ask(p) { await guest(); await rpc('send_inquiry', { p }); }, async asks() { return user ? rpc('my_inquiries') : { mine: [], all: null }; }, answer: (id, t) => rpc('answer_inquiry', { p_id: id, p_text: t }),
     async report(s, reason, detail, target, block) { await guest(); return rpc('report_event', { p_slug: s, p_reason: reason, p_detail: detail || null, p_target: target || null, p_block: !!block }); },
     async cover(blob) { const ext = { 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' }[blob.type] || 'jpg', path = `${user.id}/${uuid()}.${ext}`; chk(await sb.storage.from('covers').upload(path, blob, { contentType: blob.type })); return sb.storage.from('covers').getPublicUrl(path).data.publicUrl; },
     // 핀 링크, 검색어, 고른 사진을 서버 도우미(pics)에게 맡긴다
