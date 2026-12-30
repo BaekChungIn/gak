@@ -2,6 +2,7 @@
 <script type="module">
 const L=t=>{document.getElementById('log').textContent+='\n'+t},G=document.getElementById('g'),show=(el,h)=>{if(h)el.style.height=h+'px';G.append(el);return el};addEventListener('error',e=>L('오류 '+e.message));addEventListener('unhandledrejection',e=>L('거절 '+(e.reason?.stack||e.reason)));
 const q=new URLSearchParams(location.search),what=q.get('t')||'face',t0=performance.now(),ms=()=>Math.round(performance.now()-t0)+'ms',P={mona:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/960px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg',boy:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/The_Blue_Boy.jpg/960px-The_Blue_Boy.jpg'};
+await Promise.all(['vision','toon','weather','livemap','deco','mp4','util','ui','char','charmake','art/engine','art/codes','art/board'].map(f=>fetch('./js/'+f+'.js',{cache:'reload'}).catch(()=>{})));
 const bmpOf=async u=>createImageBitmap(await(await fetch(u)).blob());
 try{
  if(what==='face'||what==='body'){const V=await import('./js/vision.js'),T=await import('./js/toon.js');const u=q.get('u')||P[what==='face'?'mona':'boy'];const b=await bmpOf(u);L('그림 '+b.width+'x'+b.height+' '+ms());let last=0;const prog=v=>{if(v-last>.24||v===1){last=v;L('  '+Math.round(v*100)+'% '+ms())}};
