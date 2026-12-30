@@ -1,0 +1,54 @@
+{
+  "name": "GAK 초대장",
+  "short_name": "GAK",
+  "description": "오늘 한잔 각? 직접 꾸미는 초대장",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": [
+    "social",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "각 잡기",
+      "url": "create"
+    },
+    {
+      "name": "티켓북",
+      "url": "my"
+    }
+  ],
+  "share_target": {
+    "action": "create",
+    "method": "GET",
+    "params": {
+      "title": "t",
+      "text": "x",
+      "url": "u"
+    }
+  }
+}
