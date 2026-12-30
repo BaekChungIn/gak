@@ -19,7 +19,7 @@ function got(p) {
 const veiled = () => !!(S.start && S.at && far(S.start, S.at) < HIDE && (S.d == null || S.d > 800));
 async function send(force) {
   if (!S) return; const now = Date.now(); if (S.busy || !force && now - (S.sent || 0) < 8000) return; S.busy = true; S.sent = now; const me = S;
-  try { await store.shareWay(me.slug, { state: me.state, how: me.how, eta: me.state === 'here' ? 0 : me.eta ?? null, ...(me.at && !veiled() ? { a: me.at[0], o: me.at[1] } : {}) }); me.fail = 0; } catch (e) { me.fail = (me.fail || 0) + 1; if (['way_closed', 'not_member', 'not_found'].includes(codeOf(e))) { if (S === me) stop(true); } } finally { me.busy = false; tell(); }
+  try { await store.shareWay(me.slug, { state: me.state, how: me.how, eta: me.state === 'here' ? 0 : me.eta ?? null, ...(me.at && !veiled() ? { a: me.at[0], o: me.at[1] } : {}) }); me.fail = 0; } catch (e) { me.fail = (me.fail || 0) + 1; if (['way_closed', 'not_member', 'not_found', 'need_loc'].includes(codeOf(e))) { if (S === me) stop(true); } } finally { me.busy = false; tell(); }
 }
 function halt() { if (!S) return; if (S.w != null) navigator.geolocation.clearWatch(S.w); clearInterval(S.iv); S.w = null; try { S.lock?.release(); } catch {} S.lock = null; }
 async function arrive() { S.state = 'here'; S.eta = 0; halt(); write(null); tell(); S.busy = false; await send(true); }

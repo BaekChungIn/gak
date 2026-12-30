@@ -1,11 +1,11 @@
 // 공유: 카톡 카드, 링크, QR, 인스타 스토리 이미지
 import { $, $$, html, raw, sheet, toast, I, wait, fmt, dday, won, buzz, clamp, hashStr } from './util.js';
 import { CFG } from '../config.js';
-import { store, isDemo } from './store/index.js';
+import { store, isDemo, why } from './store/index.js';
 import { mk, onArt, fontsReady, APPLE } from './art/engine.js';
 import { drawCard, drawStory, brag, objOf, OBJ_NAME, drawQr, perHead } from './art/tickets.js';
-import { urlOf } from './main.js';
-import { seatTxt } from './ui.js';
+import { urlOf, go } from './main.js';
+import { seatTxt, av } from './ui.js';
 export const linkOf = e => urlOf('/e/' + e.slug); export const pretty = e => isDemo() ? '/e/' + e.slug : linkOf(e).replace(/^https?:\/\//, '');
 const blobOf = (c, type = 'image/png', q) => new Promise(r => c.toBlob(r, type, q));
 export const copy = async (t, msg = '복사했어요') => { try { await navigator.clipboard.writeText(t); toast(msg, 'gamza'); return true; } catch { const s = sheet({ title: '길게 눌러 복사', body: html`<textarea class="in" readonly>${t}</textarea>` }); $('textarea', s.body).select(); return false; } };
@@ -37,7 +37,7 @@ export async function sendKakao(e, isHost, tall) {
   const text = `[${dday(e)}] ${e.title}\n${lines(e)}`; if (navigator.share && !isDemo()) { try { await navigator.share({ title: e.title, text, url }); } catch {} } else copy(`${text}\n${url}`, '초대 문구를 복사했어요. 카톡에 붙여넣어요');
 }
 export function openShare(e, me, ps, isHost) {
-  let kind = 'shot', pic = null, tall = null, hold = 0; const s = sheet({ cls: 'shsh', title: '초대하기', body: html`<div class="seg" role="group" aria-label="카드 모양"><button data-cd="shot" aria-pressed="true">초대장 그대로</button><button data-cd="card" aria-pressed="false">정보 카드</button></div><div class="talkbg"><div class="bub"><canvas id="kc" width="900" height="1200"></canvas><div class="bt"><strong>[${dday(e)}] ${e.title}</strong><span>${lines(e)}</span></div><div class="bb">각! 하러 가기</div></div><small>${isDemo() ? '카톡에선 이렇게 보여요. 데모 링크는 이 기기에서만 열려요' : CFG.kakaoJsKey || !/github\.io$/.test(location.hostname) ? '카톡에 보내면 이렇게 보여요' : '카톡에는 초대 문구와 링크로 가요'}</small></div><button class="btn kakao" id="kt">카톡으로 보내기</button><div class="sh3"><button id="cp">${raw(I.link)}링크 복사</button><button id="st">${raw(I.img)}이미지</button><button id="qr">${raw(I.qr)}QR</button></div>` });
+  let kind = 'shot', pic = null, tall = null, hold = 0; const s = sheet({ cls: 'shsh', title: '초대하기', body: html`<div class="seg" role="group" aria-label="카드 모양"><button data-cd="shot" aria-pressed="true">초대장 그대로</button><button data-cd="card" aria-pressed="false">정보 카드</button></div><div class="talkbg"><div class="bub"><canvas id="kc" width="900" height="1200"></canvas><div class="bt"><strong>[${dday(e)}] ${e.title}</strong><span>${lines(e)}</span></div><div class="bb">각! 하러 가기</div></div><small>${isDemo() ? '카톡에선 이렇게 보여요. 데모 링크는 이 기기에서만 열려요' : CFG.kakaoJsKey || !/github\.io$/.test(location.hostname) ? '카톡에 보내면 이렇게 보여요' : '카톡에는 초대 문구와 링크로 가요'}</small></div><button class="btn kakao" id="kt">카톡으로 보내기</button><div class="sh3"><button id="fr">${raw(I.men)}친구</button><button id="cp">${raw(I.link)}링크 복사</button><button id="st">${raw(I.img)}이미지</button><button id="qr">${raw(I.qr)}QR</button></div>` });
   const c = $('#kc', s.body), bub = $('.bub', s.body), bg = $('.talkbg', s.body);
   // 카드 크기: 아래 버튼이 화면 밖으로 밀리지 않는 만큼만 크게. 작은 폰에서는 말풍선 글을 줄이고 그림을 살린다
   const fit = () => { const t = kind === 'shot', over = () => s.body.scrollHeight - s.body.clientHeight; bg.style.minHeight = ''; bub.className = `bub ${t ? 'tbub' : ''} ${bub.classList.contains('wait') ? 'wait' : ''}`; bub.style.width = t ? '224px' : ''; for (const mini of [0, 1]) { bub.classList.toggle('mini', !!mini); if (t) { bub.style.width = '224px'; for (let i = 0; i < 4 && over() > 0; i++) bub.style.width = Math.max(mini ? 92 : 156, bub.offsetWidth - Math.ceil(over() * .75)) + 'px'; } if (over() <= 0) break; } if (t && over() <= 0) hold = bg.offsetHeight; if (hold) bg.style.minHeight = hold + 'px'; if (over() > 0) bg.style.minHeight = ''; };
@@ -45,8 +45,16 @@ export function openShare(e, me, ps, isHost) {
   show(); shot(e, TALL).then(o => { pic = o; if (kind === 'shot') show(); if (isDemo()) return; tall = isHost ? putTall(e, o).catch(x => (console.warn('카드 업로드 실패', x), '')) : exists(tallUrl(e)); if (!isHost) tall.then(u => { if (u || !s.el.isConnected) return; kind = 'card'; $('.seg', s.body).hidden = true; show(); }); }).catch(x => { console.error(x); kind = 'card'; show(); });
   const un = onArt(() => kind === 'card' && show()); setTimeout(un, 5000);
   s.body.addEventListener('click', q => { const b = q.target.closest('[data-cd]'); if (!b || b.dataset.cd === kind) return; kind = b.dataset.cd; buzz(5); show(); bub.animate([{ transform: 'scale(.94)', opacity: .5 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.22,1.2,.36,1)' }); });
-  $('#kt', s.body).onclick = () => sendKakao(e, isHost, kind === 'shot' && tall); $('#cp', s.body).onclick = () => copy(linkOf(e), '링크를 복사했어요'); $('#st', s.body).onclick = () => openStory(e, me, ps, kind === 'shot' ? 'shot' : objOf(e));
+  $('#kt', s.body).onclick = () => sendKakao(e, isHost, kind === 'shot' && tall); $('#cp', s.body).onclick = () => copy(linkOf(e), '링크를 복사했어요'); $('#fr', s.body).onclick = () => sendFriends(e); $('#st', s.body).onclick = () => openStory(e, me, ps, kind === 'shot' ? 'shot' : objOf(e));
   $('#qr', s.body).onclick = () => { const q = sheet({ title: 'QR 찍고 들어와요', body: html`<div style="display:grid;place-items:center;padding:10px 0 16px"><canvas id="q" width="800" height="800" style="width:min(72vw,300px);height:auto;border-radius:20px;background:#fff"></canvas><p style="margin-top:14px;font-weight:600;font-size:17px">${e.title}</p><p class="sub">${pretty(e)}</p></div>` }); const x = $('#q', q.body).getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 800, 800); drawQr(x, linkOf(e).slice(0, 105), 70, 70, 660); };
+}
+// 친구에게 바로 보내기: 받은 사람은 홈과 알림에서 초대장을 연다
+export async function sendFriends(e) {
+  const me = store.me(), real = me && !me.guest, D = real ? await store.friends().catch(() => null) : null, L = D?.list || [], on = new Set();
+  const s = sheet({ title: '친구에게 보내기', body: L.length ? html`<div class="frg">${L.map(f => html`<button data-f="${f.id}" aria-pressed="false">${av(f.avatar)}<i>${raw(I.check)}</i><span class="cut">${f.nickname}</span></button>`)}</div><button class="btn" id="y" disabled>친구를 골라주세요</button>` : html`<div class="empty"><img src="art/h/duck.webp" alt=""><h3>${real ? '아직 친구가 없어요' : '친구 기능은 가입하고 써요'}</h3><p>${real ? '코드나 QR로 친구가 되면 링크 없이 바로 보낼 수 있어요.' : '가입하면 친구를 골라 초대장을 바로 보낼 수 있어요.'}</p><button class="btn sm" id="go">${real ? '친구 추가하기' : '가입하거나 로그인'}</button></div>` }), y = $('#y', s.body);
+  if (!L.length) { $('#go', s.body).onclick = async () => { s.close(); if (real) return go('/set/friends'); const { login } = await import('./auth.js'); if (await login('친구에게 바로 보내려면 필요해요')) sendFriends(e); }; return; }
+  s.body.onclick = async q => { const b = q.target.closest('[data-f]'); if (b) { const k = b.dataset.f, v = !on.has(k); v ? on.add(k) : on.delete(k); b.setAttribute('aria-pressed', v); buzz(8); y.disabled = !on.size; y.textContent = on.size ? `${on.size}명에게 보내기` : '친구를 골라주세요'; }
+    if (q.target.closest('#y')) { y.disabled = true; try { const n = await store.inviteFriends(e.slug, [...on]); s.close(); toast(n ? `${n}명에게 초대장을 보냈어요` : '이미 받았거나 참석한 친구예요', 'gamza'); buzz([10, 30, 14]); } catch (x) { y.disabled = false; toast(why(x)); } } };
 }
 // 스토리 이미지: 초대장 그대로 한 장, 그 뒤로 티켓 테마들. 옆으로 넘겨서 고른다
 const LOOK = { shot: '초대장 그대로', ...OBJ_NAME };

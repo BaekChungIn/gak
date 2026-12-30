@@ -9,10 +9,12 @@
 | `public/` | 앱 본체. `config.js` 한 곳만 채우면 실제 모드로 바뀝니다 |
 | `supabase/migrations/` | DB 전체. 번호 순서대로 실행 |
 | `supabase/functions/pics/` | 핀터레스트 링크와 사진 검색에서 사진 가져오기 |
+| `supabase/functions/bye/` | 회원 탈퇴: 모임 넘기기, 파일과 계정 지우기 |
 | `supabase/functions/push/` | 웹 푸시 보내기 (선택) |
 | `api/`, `lib/` | 카톡 미리보기 카드 (Vercel) |
 | `netlify/` | 카톡 미리보기 카드 (Netlify) |
-| `docs/setup.md` | 켜는 순서 |
+| `docs/setup.md` | 켜는 순서 (구글 로그인, 메일 인증 포함) |
+| `docs/mail/` | 인증 메일 한국어 양식 |
 
 ## 그냥 한번 열어보기
 
@@ -54,3 +56,25 @@ npx serve public
 | `js/art/designs.js` | 처음 고르는 디자인. 여기에 하나 추가하면 목록에 바로 뜹니다 |
 | `js/art/craft.js` | 소품, 낙서, 종이 조각 |
 | `js/art/board.js` | 표지 한 장을 그리는 코드 |
+
+## 일상 공유와 모임 영상 코드 지도
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `js/screens/day.js`, `js/day.js` | 약속 날 화면. 0시에 열리고 끝나는 날 24시에 닫힌다. 가는 중, 모임 시작, 시간별 컷 |
+| `js/cam.js` | 찍기(영상 3초, 사진, 지도, 글)와 그 위에 꾸미기 |
+| `js/deco.js` | 얹는 것 그리기: 글, 위치, 날씨, 시간, 상태, 지도, 함께, 스티커, 그림. 화면, 미리보기, 영상이 모두 이 코드를 쓴다 |
+| `js/story.js` | 넘겨 보기, 반응, 한 컷을 영상으로 저장 |
+| `js/livemap.js`, `js/weather.js` | 움직이는 지도와 날씨 |
+| `js/reel.js` | 모임 영상: 초대장, 종이 찢기, 캐릭터 모이기, 시간별 컷, 마무리 |
+| `js/mp4.js` | 휴대폰 안에서 MP4 만들기 (WebCodecs). 안 되면 브라우저 녹화로 대신한다 |
+| `js/charmake.js`, `js/toon.js`, `js/vision.js` | 사진으로 캐릭터 만들기. 얼굴과 몸을 알아보는 일은 휴대폰 안에서만 한다 |
+
+## 로그인과 설정 코드 지도
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `js/auth.js` | 가입, 메일 인증, 로그인, 비밀번호 찾기, 동의, 처음 들어온 사람 안내 |
+| `js/screens/settings.js` | 설정, 친구(코드와 QR), 개인정보 보호, 계정, 문의하기 |
+| `js/consent.js` | 위치와 사진·영상 동의 |
+| `privacy.html`, `terms.html` | 개인정보 처리방침과 이용약관 |
