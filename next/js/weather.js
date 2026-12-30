@@ -1,0 +1,7 @@
+// 지금 날씨: Open-Meteo (CC BY 4.0). 하루 한도가 차면 노르웨이 기상청(MET Norway, CC BY 4.0)에서 받는다. 둘 다 열쇠 없이 쓰고, 좌표는 1km쯤 뭉개서 물어본다
+import { wxOf } from './deco.js';
+const C = new Map(), get = async u => { const r = await fetch(u, { signal: AbortSignal.timeout?.(7000) }); if (!r.ok) throw new Error('weather'); return r.json(); };
+const A = async (a, o) => { const q = (await get('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: a, longitude: o, current: 'temperature_2m,weather_code,is_day', timezone: 'Asia/Seoul' }))).current; if (!Number.isFinite(q?.temperature_2m)) throw new Error('weather'); return { d: Math.round(q.temperature_2m), k: wxOf(q.weather_code, !!q.is_day) }; };
+const kind = s => { const n = /_night/.test(s), b = s.replace(/_(day|night|polartwilight)$/, ''); return /thunder/.test(b) ? 'storm' : /snow|sleet/.test(b) ? 'snow' : /rain/.test(b) ? 'rain' : b === 'fog' ? 'fog' : b === 'cloudy' ? 'cloud' : b === 'clearsky' ? n ? 'moon' : 'sun' : n ? 'npart' : 'part'; };
+const B = async (a, o) => { const q = (await get(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${a}&lon=${o}`)).properties.timeseries[0].data; return { d: Math.round(q.instant.details.air_temperature), k: kind(q.next_1_hours?.summary?.symbol_code || 'cloudy') }; };
+export async function weatherAt(a, o) { a = a.toFixed(2); o = o.toFixed(2); const k = a + ',' + o, c = C.get(k); if (c && Date.now() - c.t < 6e5) return c.v; const v = await A(a, o).catch(() => B(a, o)); C.set(k, { t: Date.now(), v }); return v; }
