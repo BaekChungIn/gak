@@ -1,0 +1,33 @@
+// 프로필: 내 사진이나 캐릭터, 배경색, 이름
+import { $, $$, set, html, raw, sheet, toast, clamp, buzz, I, over, node } from './util.js';
+import { store, why } from './store/index.js';
+import { av, avSrc, AVATARS } from './ui.js';
+import { mk } from './art/engine.js';
+import { pickPhoto } from './pics.js';
+import { localBlob } from './local.js';
+const BGC = ['ffd9a8', 'ffc2dc', 'ff8fb6', 'cfe3ff', '7fbcff', 'd9ccff', '9b7bff', 'c9f2d6', '6fe0a0', 'fff0a8', 'ffd23f', 'ff7a5c', 'ffffff', '17131a'], name = a => /^([a-z]+)/.exec(a || '')?.[1], own = a => /^(https:|data:)/.test(a || '');
+// 동그라미 안에서 사진 위치 맞추기
+function crop(blob) {
+  return new Promise(async done => {
+    const m = await createImageBitmap(blob, { imageOrientation: 'from-image' }).catch(() => null); if (!m) { toast('이 사진은 못 열었어요'); return done(null); }
+    const el = node(html`<div class="cutr" role="dialog" aria-modal="true" aria-label="프로필 사진 맞추기"><header><button class="ib" data-k="x" aria-label="닫기">${raw(I.x)}</button><strong>끌어서 얼굴을 맞춰요</strong><button class="ib" data-k="ok" aria-label="완료">${raw(I.check)}</button></header><div class="cutb"><canvas class="pcr" width="720" height="720"></canvas></div><footer><label class="rg"><span>확대</span><input type="range" min="1" max="4" step=".01" value="1" aria-label="확대"></label></footer></div>`); document.body.append(el); requestAnimationFrame(() => el.classList.add('on'));
+    const c = $('canvas', el), x = c.getContext('2d'), base = 720 / Math.min(m.width, m.height); let z = 1, cx = m.width / 2, cy = Math.min(m.height / 2, m.width * .55 + (m.height > m.width ? 0 : m.height)); 
+    const draw = () => { const h = 360 / (base * z); cx = clamp(cx, h, m.width - h); cy = clamp(cy, h, m.height - h); x.imageSmoothingQuality = 'high'; x.drawImage(m, cx - h, cy - h, h * 2, h * 2, 0, 0, 720, 720); }; draw();
+    const P = new Map(); let d0 = 0, z0 = 1; const two = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+    c.onpointerdown = q => { c.setPointerCapture(q.pointerId); P.set(q.pointerId, [q.clientX, q.clientY]); if (P.size === 2) { d0 = two(); z0 = z; } }; c.onpointermove = q => { const p = P.get(q.pointerId); if (!p) return; if (P.size === 1) { const k = 720 / c.clientWidth / (base * z); cx -= (q.clientX - p[0]) * k; cy -= (q.clientY - p[1]) * k; } P.set(q.pointerId, [q.clientX, q.clientY]); if (P.size === 2) { z = clamp(z0 * two() / d0, 1, 4); $('input', el).value = z; } draw(); }; c.onpointerup = c.onpointercancel = q => P.delete(q.pointerId);
+    $('input', el).oninput = q => { z = +q.target.value; draw(); };
+    const shut = v => { el.classList.remove('on'); setTimeout(() => el.remove(), 260); done(v); }; over(el, () => shut(null)); el.onclick = q => { const k = q.target.closest('[data-k]')?.dataset.k; if (k === 'x') shut(null); if (k === 'ok') { const o = mk(360, 360), y = o.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(c, 0, 0, 360, 360); o.toBlob(shut, 'image/jpeg', .86); } };
+  });
+}
+// by: 이 초대장에서만 쓸 이름 (만드는 화면에서만), money: 정산 계좌 칸도 보이기
+export function openProfile({ by, money, onDone } = {}) {
+  let me = store.me() || { nickname: '', avatar: 'gamza', bank_info: '', toss_link: '', kakaopay_link: '' }, a = me.avatar || 'gamza', shot = null, url = null;
+  const v0 = { n: me.nickname === '각쟁이' ? '' : me.nickname || '', by: by || '', bi: me.bank_info || '', tl: me.toss_link || '', kl: me.kakaopay_link || '' };
+  const s = sheet({ cls: 'tall', title: '프로필', body: html`<form class="pfm"><div class="pface"><span id="fc"></span><button type="button" class="btn line sm" id="ph">${raw(I.img)}내 사진 넣기</button></div><span class="lb2">캐릭터</span><div class="avs" id="av"></div><div id="bgw"><span class="lb2">캐릭터 배경</span><div class="cols" id="bg"></div></div><label class="field"><span>이름</span><input class="in" id="nn" maxlength="16" value="${v0.n}" placeholder="친구들이 부르는 이름" required></label>${by !== undefined ? html`<label class="field"><span>이 초대장에만 다르게 쓸 이름 (없으면 비워요)</span><input class="in" id="by" maxlength="16" value="${v0.by}" placeholder="감자클럽, 생일자 본인"></label>` : ''}${money ? html`<label class="field"><span>받을 계좌 (정산할 때 자동으로 들어가요)</span><input class="in" id="bi" maxlength="60" value="${v0.bi}" placeholder="토스뱅크 1000-0000-0000 이름"></label><label class="field"><span>토스 송금 링크</span><input class="in" id="tl" inputmode="url" value="${v0.tl}" placeholder="https://toss.me/내아이디"></label><label class="field"><span>카카오페이 송금 링크</span><input class="in" id="kl" inputmode="url" value="${v0.kl}" placeholder="https://qr.kakaopay.com/..."></label>` : ''}<button class="btn" style="margin-top:20px">저장</button></form>` }), B = s.body;
+  const view = () => { const k = shot || own(a) ? null : name(a); set($('#fc', B), shot ? html`<span class="av"><img src="${url}" alt="내 사진"></span>` : av(a)); set($('#av', B), html`${AVATARS.map(q => html`<button type="button" class="avp" data-a="${q}" aria-pressed="${q === k}" aria-label="${q}">${av(q)}</button>`)}`); $('#bgw', B).hidden = !k; const c = /~(.+)$/.exec(a)?.[1]; set($('#bg', B), html`${BGC.map(q => html`<button type="button" data-c="${q}" style="--c:#${q}" aria-label="배경색" aria-pressed="${q === c}"></button>`)}`); }; view();
+  $('#ph', B).onclick = async () => { const keep = { n: $('#nn', B).value, by: $('#by', B)?.value }, r = await pickPhoto({ title: '프로필 사진' }); if (!r) return openProfile({ by: keep.by ?? by, money, onDone }).put(null, keep.n); const b = await localBlob(r.u), c = b && await crop(b); openProfile({ by: keep.by ?? by, money, onDone }).put(c, keep.n); };
+  B.onclick = q => { const x = q.target.closest('[data-a]'), c = q.target.closest('[data-c]'); if (x) { const g = !own(a) && /~(.+)$/.exec(a)?.[1]; a = x.dataset.a + (g ? '~' + g : ''); shot = null; view(); buzz(6); } if (c) { a = name(a) + '~' + c.dataset.c; view(); buzz(5); } };
+  $('form', B).onsubmit = async q => { q.preventDefault(); const val = i => $(i, B)?.value.trim(), btn = $('form>.btn', B); if (!val('#nn')) return toast('이름을 적어주세요'); if ([val('#tl'), val('#kl')].some(u => u && !/^https:\/\//.test(u))) return toast('링크는 https://로 시작해야 해요'); btn.disabled = true;
+    try { if (shot) { if (!store.me()) await store.updateMe({}); a = await store.cover(shot); } await store.updateMe({ avatar: a, nickname: val('#nn'), ...(money ? { bank_info: val('#bi'), toss_link: val('#tl'), kakaopay_link: val('#kl') } : {}) }); const nm = val('#by') || ''; s.close(); toast('프로필을 바꿨어요', a); onDone?.({ by: nm }); } catch (x) { btn.disabled = false; toast(why(x)); } };
+  return { put(c, n) { if (n != null) $('#nn', B).value = n; if (c) { shot = c; url = URL.createObjectURL(c); view(); } } };
+}

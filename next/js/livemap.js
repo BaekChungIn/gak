@@ -1,0 +1,53 @@
+// 움직이는 지도: 도시 위에서 내가 있는 동네로 내려앉고 캐릭터가 통통 선다. 다 그린 다음 짧은 영상으로 굳혀서 올린다
+// 지도 재료는 OpenFreeMap (열쇠 없이 쓰는 오픈스트리트맵 벡터 지도), 색은 우리가 칠한다
+import { mk, img } from './art/engine.js';
+import { stand, KIND } from './deco.js';
+import { movie } from './mp4.js';
+import { clamp } from './util.js';
+const LIB = ['https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'], TILE = 'https://tiles.openfreemap.org';
+let lib; const load = () => lib ||= (async () => { for (const u of LIB) try { if (!window.maplibregl) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = no; document.head.append(s); }); return window.maplibregl; } catch {} lib = null; throw new Error('map'); })();
+const wait = ms => new Promise(r => setTimeout(r, ms)), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// 우리 색으로 칠한 지도
+const road = (id, cls, w, c, z = 0) => ({ id, type: 'line', source: 'm', 'source-layer': 'transportation', minzoom: z, filter: ['in', ['get', 'class'], ['literal', cls]], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c, 'line-width': ['interpolate', ['exponential', 1.55], ['zoom'], 9, w[0], 13, w[1], 16, w[2], 18, w[2] * 2.6] } });
+const STYLE = () => ({ version: 8, glyphs: TILE + '/fonts/{fontstack}/{range}.pbf', sources: { m: { type: 'vector', url: TILE + '/planet' } }, layers: [
+  { id: 'bg', type: 'background', paint: { 'background-color': '#f3f1ea' } },
+  { id: 'land', type: 'fill', source: 'm', 'source-layer': 'landcover', filter: ['in', ['get', 'class'], ['literal', ['wood', 'grass', 'farmland']]], paint: { 'fill-color': '#d5ecc8', 'fill-opacity': .85 } },
+  { id: 'park', type: 'fill', source: 'm', 'source-layer': 'park', paint: { 'fill-color': '#c9e9bb', 'fill-opacity': .8 } },
+  { id: 'use', type: 'fill', source: 'm', 'source-layer': 'landuse', filter: ['in', ['get', 'class'], ['literal', ['school', 'university', 'hospital', 'stadium', 'pitch', 'playground']]], paint: { 'fill-color': '#e9e6d6' } },
+  { id: 'water', type: 'fill', source: 'm', 'source-layer': 'water', paint: { 'fill-color': '#9fd8f6' } },
+  { id: 'stream', type: 'line', source: 'm', 'source-layer': 'waterway', paint: { 'line-color': '#9fd8f6', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 16, 7] } },
+  road('r3c', ['minor', 'service', 'track', 'path', 'pedestrian'], [0, 1.4, 9], '#dedbd0', 13), road('r2c', ['secondary', 'tertiary'], [.8, 3.6, 15], '#dedbd0', 10), road('r1c', ['motorway', 'trunk', 'primary'], [1.8, 5.2, 21], '#e6c98d'),
+  road('r3', ['minor', 'service', 'track', 'path', 'pedestrian'], [0, .9, 7], '#ffffff', 13), road('r2', ['secondary', 'tertiary'], [.4, 2.6, 12.5], '#ffffff', 10), road('r1', ['motorway', 'trunk', 'primary'], [1.1, 3.9, 17.5], '#ffe3a3'),
+  { id: 'rail', type: 'line', source: 'm', 'source-layer': 'transportation', minzoom: 11, filter: ['in', ['get', 'class'], ['literal', ['rail', 'transit']]], paint: { 'line-color': '#b9b6c4', 'line-width': 1.6, 'line-dasharray': [4, 3] } },
+  { id: 'route', type: 'line', source: 'go', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ff2d55', 'line-width': 5, 'line-dasharray': [.1, 2.1] } },
+  { id: 'home', type: 'fill-extrusion', source: 'm', 'source-layer': 'building', minzoom: 13, paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 0, '#ffffff', 40, '#f1ebe2', 160, '#dfe5f2'], 'fill-extrusion-height': ['interpolate', ['linear'], ['zoom'], 13, 0, 14.6, ['coalesce', ['get', 'render_height'], 6]], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': .92 } },
+  { id: 'town', type: 'symbol', source: 'm', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'suburb', 'quarter', 'neighbourhood', 'village']]], layout: { 'text-field': ['coalesce', ['get', 'name:ko'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 13, 15, 16], 'text-padding': 14 }, paint: { 'text-color': '#77747f', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } },
+] });
+let box, map; const line = (a, b) => { const L = []; for (let i = 0; i <= 40; i++) { const t = i / 40, h = 4 * t * (1 - t) * .12; L.push([a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) * h, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) * h]); } return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: L } }; }, NONE = { type: 'FeatureCollection', features: [] };
+async function open(w, h) {
+  const G = await load(); if (!box) { box = document.createElement('div'); box.style.cssText = 'position:fixed;left:-3000px;top:0;pointer-events:none;opacity:.01'; document.body.append(box); } box.style.width = w + 'px'; box.style.height = h + 'px';
+  if (!map) { const st = STYLE(); st.sources.go = { type: 'geojson', data: NONE }; map = new G.Map({ container: box, style: st, center: [127, 37.5], zoom: 10, interactive: false, attributionControl: false, fadeDuration: 0, pixelRatio: 2, preserveDrawingBuffer: true, canvasContextAttributes: { preserveDrawingBuffer: true, antialias: true }, maxPitch: 70, localIdeographFontFamily: '-apple-system,"Apple SD Gothic Neo",Pretendard,sans-serif' }); let bad = 0; map.on('error', () => { bad++; }); await Promise.race([new Promise(r => map.once('load', r)), wait(12000).then(() => { if (!map.loaded?.() && (bad || !map.isStyleLoaded())) { const m = map; map = null; try { m.remove(); } catch {} throw new Error('map'); } })]); } else map.resize(); return map;
+}
+const calm = ms => Promise.race([new Promise(r => map.loaded() && !map.isMoving() && map.areTilesLoaded() ? r() : map.once('idle', r)), wait(ms)]);
+// 동네까지만: 500m 칸 가운데로 옮긴다. 정확한 곳은 서버에도 영상에도 남지 않는다
+export const blur = (a, o) => { const s = .005; return [Math.round(a / s) * s, Math.round(o / s) * s]; };
+// 스티커에 넣을 네모 지도 그림
+export async function snapMap({ a, o, exact }) { const [y, x] = exact ? [a, o] : blur(a, o), m = await open(240, 240); m.getSource('go').setData(NONE); m.jumpTo({ center: [x, y], zoom: exact ? 15.4 : 13.6, pitch: 0, bearing: 0 }); await calm(7000); await new Promise(r => { m.once('render', r); m.triggerRepaint(); }); const c = mk(480, 480), q = c.getContext('2d'); q.drawImage(m.getCanvas(), 0, 0, 480, 480); return new Promise(r => c.toBlob(r, 'image/jpeg', .84)); }
+// 온 화면 지도 영상. dest 가 있으면 만날 곳까지 점선이 이어진다
+export async function mapClip({ a, o, exact, who, name, dest, destName, onStep, canvas }) {
+  const W = 720, H = 1280, fps = 30, sec = 4, N = sec * fps, c = canvas || mk(W, H), x = c.getContext('2d'); c.width = W; c.height = H; const [y, z] = exact ? [a, o] : blur(a, o), at = [z, y]; let m = null; try { m = await open(W / 2, H / 2); } catch (e) { console.warn(e); }
+  const far = dest ? Math.hypot((dest.o - z) * .8, dest.a - y) : 0, z0 = dest && far > .0008 ? clamp(Math.log2(.55 / far) + 8.6, 6.5, 13.4) : 9.6, z1 = exact ? 15.9 : 14.3, mid = dest && far > .0008 ? [(z + dest.o) / 2, (y + dest.a) / 2] : at;
+  const cam = t => { const p = ease(clamp((t - .35) / 1.75, 0, 1)); return { center: [mid[0] + (at[0] - mid[0]) * p, mid[1] + (at[1] - mid[1]) * p], zoom: z0 + (z1 - z0) * p + t * .03, pitch: 56 * p, bearing: -24 * p + t * 7 }; };
+  if (m) { m.getSource('go').setData(dest && far > .0008 ? line(at, [dest.o, dest.a]) : NONE); for (const [i, t] of [0, .9, 1.25, 1.6, 2.2, 3.9].entries()) { m.jumpTo(cam(t)); await calm(i ? 5000 : 7000); onStep?.((i + 1) / 6 * .5); } }
+  if (who?.full) await img(who.full).p; else if (who) await img(who.src).p; const mv = await movie({ canvas: c, fps, bps: 5e6 }), wide = s => { x.font = '700 40px -apple-system,"Apple SD Gothic Neo","Pretendard Variable",Pretendard,sans-serif'; return x.measureText(s).width; };
+  const frame = t => {
+    if (m) x.drawImage(m.getCanvas(), 0, 0, W, H); else { const p = ease(clamp((t - .35) / 1.75, 0, 1)), k = 2.2 + p * 2.4; x.fillStyle = '#f3f1ea'; x.fillRect(0, 0, W, H); x.save(); x.translate(W / 2, H * .5); x.scale(k * 2, k * 2); x.rotate(-.2 * p + t * .02); KIND.map.paintMap?.(x, 420, 420, y + z); x.restore(); }
+    const g = x.createLinearGradient(0, 0, 0, 260); g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, 260);
+    if (m && dest && far > .0008) { const q = m.project([dest.o, dest.a]), X = q.x * 2, Y = q.y * 2; if (X > -40 && X < W + 40 && Y > -40 && Y < H + 40) { x.save(); x.translate(X, Y); x.fillStyle = '#ff2d55'; x.beginPath(); x.arc(0, 0, 15, 0, 6.3); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 6, 0, 6.3); x.fill(); const s = destName || '만날 곳', w = wide(s) * .72 + 40; x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.25)'; x.shadowBlur = 18; x.beginPath(); x.roundRect?.(-w / 2, -84, w, 54, 27); x.fill(); x.shadowColor = 'transparent'; x.fillStyle = '#000'; x.font = x.font.replace(/40px/, '29px'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 0, -56); x.restore(); } }
+    const p = clamp((t - 1.75) / .55, 0, 1); if (p > 0) { const b = p < 1 ? (1 - p) * (1 - p) * -900 : 0; for (const u of [t * .55 % 1, (t * .55 + .5) % 1]) { x.fillStyle = `rgba(255,45,85,${.32 * (1 - u) * p})`; x.beginPath(); x.ellipse(W / 2, H / 2, 210 * (.2 + u), 118 * (.2 + u), 0, 0, 6.3); x.fill(); } x.save(); x.translate(W / 2, H / 2 + b); stand(x, who || { src: 'art/av/gamza.webp' }, 270, p < 1 ? 0 : t); x.restore(); }
+    const l = clamp((t - 2.25) / .4, 0, 1); if (l > 0 && name) { const w = wide(name) + 104, k = 1 + Math.sin(l * Math.PI) * .10; x.save(); x.globalAlpha = l; x.translate(W / 2, H / 2 + 88); x.scale(k, k); x.fillStyle = '#fff'; x.shadowColor = 'rgba(0,0,0,.28)'; x.shadowBlur = 26; x.shadowOffsetY = 6; x.beginPath(); x.roundRect ? x.roundRect(-w / 2, -40, w, 80, 40) : x.rect(-w / 2, -40, w, 80); x.fill(); x.shadowColor = 'transparent'; x.fillStyle = '#ff2d55'; x.beginPath(); x.arc(-w / 2 + 42, 0, 11, 0, 6.3); x.fill(); x.fillStyle = '#000'; x.textAlign = 'left'; x.textBaseline = 'middle'; wide(name); x.fillText(name, -w / 2 + 68, 2); x.restore(); }
+    x.save(); x.fillStyle = 'rgba(60,60,67,.6)'; x.font = '500 17px -apple-system,sans-serif'; x.textAlign = 'right'; x.fillText('© OpenStreetMap', W - 22, H - 22); x.restore();
+  };
+  for (let i = 0; i < N; i++) { const t = i / fps; if (m) { const r = new Promise(ok => m.once('render', ok)); m.jumpTo(cam(t)); m.triggerRepaint(); await Promise.race([r, wait(260)]); } frame(t); await mv.add(t); if (i % 6 === 0) onStep?.(.5 + i / N * .5); }
+  return { ...await mv.end(), w: W, h: H, c, map: !!m };
+}
