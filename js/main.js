@@ -55,7 +55,7 @@ export async function openNotis() {
   const t0 = performance.now();
   try { await initStore(); } catch (e) { console.error(e); toast('서버에 연결하지 못했어요'); }
   if (HASH && !location.hash) { let to = '#home'; try { const b = JSON.parse(localStorage.getItem('gak:login-back')); if (store?.me() && b && Date.now() - b.t < 9e5 && b.h) to = b.h; localStorage.removeItem('gak:login-back'); } catch {} history.replaceState({ n: 0 }, '', location.pathname + to); } else history.replaceState({ n: 0 }, '', location.href);
-  await render(); if (store) store.onNoti(n => { toast(n.title, n.kind === 'film' ? 'cat' : 'gamza'); });
+  await render(); try { store?.onNoti(n => { toast(n.title, n.kind === 'film' ? 'cat' : 'gamza'); }); } catch (e) { console.error(e); }
   const seen = (() => { try { const v = sessionStorage.getItem('gak:i'); sessionStorage.setItem('gak:i', '1'); return v; } catch { return null; } })(); setTimeout(() => { $('#intro')?.classList.add('off'); setTimeout(() => $('#intro')?.remove(), 500); }, seen || parse().name !== 'home' ? 0 : Math.max(0, 1250 - (performance.now() - t0)));
   // 메일 링크나 구글, 카카오에서 돌아왔을 때: 새 비밀번호, 동의, 이름, 캐릭터를 이어서
   const b = store?.back(), m = store?.me(); if (b || m && !m.guest && (!m.agree?.at || m.nickname === '각쟁이')) {
