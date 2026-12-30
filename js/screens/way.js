@@ -3,6 +3,7 @@ import { $, $$, set, node, html, raw, I, fmt, toast, sheet, buzz, clamp, reduced
 import { store, why } from '../store/index.js';
 import { go, back } from '../main.js';
 import { av, palVars } from '../ui.js';
+import { faceOf } from '../char.js';
 import { kindOf } from '../kinds.js';
 import { burst } from '../art/fx.js';
 import { openMap, far } from '../map.js';
@@ -23,7 +24,7 @@ export function mount(el, r, D) {
   }).sort((a, b) => a.k - b.k);
   function draw() {
     if (!alive) return; const R = rows(), S = W.wayOf(slug), h = d.is_host, open = w.open; $('#lt', root).textContent = left(); $('#all', root).hidden = !open;
-    const list = html`<ul class="wl">${R.map(x => html`<li class="${x.off ? 'off' : ''}"><button data-p="${x.p.id}" aria-pressed="${foc === x.p.id}" style="--c:${ink(x.p.id)}">${av(x.p.avatar)}<span class="grow"><strong class="cut">${x.p.id === me ? '나' : x.p.name}</strong><small>${x.t}</small></span>${x.here ? html`<em class="ok">${raw(I.check)}</em>` : x.eta ? html`<span class="wm"><b class="num">약 ${x.eta}분</b><small class="${x.late > 2 ? 'late' : ''}">${x.late > 2 ? `${x.late}분 늦을 듯` : `${fmt.time(x.arr)} 도착`}</small></span>` : ''}</button></li>`)}</ul>`;
+    const list = html`<ul class="wl">${R.map(x => html`<li class="${x.off ? 'off' : ''}"><button data-p="${x.p.id}" aria-pressed="${foc === x.p.id}" style="--c:${ink(x.p.id)}">${av(x.p.char ? faceOf(x.p) : x.p.avatar)}<span class="grow"><strong class="cut">${x.p.id === me ? '나' : x.p.name}</strong><small>${x.t}</small></span>${x.here ? html`<em class="ok">${raw(I.check)}</em>` : x.eta ? html`<span class="wm"><b class="num">약 ${x.eta}분</b><small class="${x.late > 2 ? 'late' : ''}">${x.late > 2 ? `${x.late}분 늦을 듯` : `${fmt.time(x.arr)} 도착`}</small></span>` : ''}</button></li>`)}</ul>`;
     const n = R.filter(x => x.here).length, head = n === R.length && n > 1 ? '다 모였어요!' : n ? `${n}명 도착, ${R.length - n}명 남았어요` : R.some(x => x.eta) ? (k => k === R.length ? '다들 오는 중이에요' : `${k}명 오는 중이에요`)(R.filter(x => x.eta).length) : '아직 아무도 출발 안 했어요';
     const F = R.find(x => x.p.id === foc), nm = x => x.p.id === me ? '나는' : `${x.p.name}님은`, first = R.find(x => x.eta && x.p.id !== me), tit = F?.here ? `${F.p.id === me ? '나' : F.p.name + '님'} 도착!` : F?.eta ? `${nm(F)} 약 ${F.eta}분 뒤 도착` : head, sub = F ? `${F.t}${F.km && !F.t.includes('남음') ? F.km : ''}${F.late > 2 ? `. ${F.late}분 늦을 것 같아요` : ''}` : first ? `${first.p.name}님이 약 ${first.eta}분 뒤 ${n ? '다음으로' : '제일 먼저'} 와요` : '';
     const v = e.loc === false ? html`<h2>위치 보기가 꺼진 모임이에요</h2><p class="wn">${h ? '초대장 고치기의 ‘어떤 모임이야?’에서 켤 수 있어요.' : '여는 사람이 켜면 서로 어디쯤인지 볼 수 있어요.'}</p>` : !open ? html`<h2>${now() < +new Date(w.from) ? `${fmt.near(w.from)} ${fmt.time(w.from)}에 열려요` : '가는 길 지도가 닫혔어요'}</h2><p class="wn">${now() < +new Date(w.from) ? '모임 2시간 전부터 서로 어디쯤인지, 몇 분 뒤 도착하는지 여기에 떠요. 위치는 직접 켜야만 보여요.' : '모두의 위치는 지워졌어요.'}</p>${h ? html`<button class="btn line" id="pk">${raw(I.pin)}${w.geo ? '만날 곳 바꾸기' : '만날 곳 찍기'}</button>` : ''}`
