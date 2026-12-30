@@ -12,7 +12,7 @@ Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0008과 �
 
 ### 1-1. 주소 등록 (꼭 먼저)
 
-Supabase 대시보드 > Authentication > URL Configuration
+바로 열기: https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/url-configuration (Supabase 대시보드 > Authentication > URL Configuration)
 
 - Site URL: `https://baekchungin.github.io/gak/`
 - Redirect URLs에 추가: `https://baekchungin.github.io/gak/**`
@@ -24,13 +24,13 @@ Supabase 대시보드 > Authentication > URL Configuration
 Supabase 기본 메일은 프로젝트 팀원 주소로만 갑니다. 다른 사람도 가입하려면 보내는 메일을 연결해야 합니다.
 
 1. 구글 계정에서 2단계 인증을 켜고, https://myaccount.google.com/apppasswords 에서 앱 비밀번호 16자리를 만듭니다.
-2. Supabase > Authentication > Emails > SMTP Settings에서 Custom SMTP를 켜고 넣습니다.
+2. https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/smtp (Authentication > Emails > SMTP Settings)에서 Custom SMTP를 켜고 넣습니다.
    - Sender email: 내 지메일 주소, Sender name: `GAK`
    - Host: `smtp.gmail.com`, Port: `465`, Username: 내 지메일 주소, Password: 앱 비밀번호 16자리
-3. 같은 화면의 Templates에서 메일 글을 한국어로 바꿉니다.
+3. https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/templates 에서 메일 글을 한국어로 바꿉니다.
    - Confirm signup: 제목 `GAK 가입을 마쳐주세요`, 내용은 `docs/mail/confirm.html`을 통째로
    - Reset password: 제목 `GAK 비밀번호를 새로 정해주세요`, 내용은 `docs/mail/recovery.html`을 통째로
-4. Authentication > Rate Limits에서 메일 한도를 넉넉히 올립니다. 지메일은 하루 500통쯤이 한계라, 사람이 많아지면 메일 전용 서비스(Resend 등)로 바꾸는 게 좋습니다.
+4. https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/rate-limits (Authentication > Rate Limits)에서 메일 한도를 넉넉히 올립니다. 지메일은 하루 500통쯤이 한계라, 사람이 많아지면 메일 전용 서비스(Resend 등)로 바꾸는 게 좋습니다.
 
 ### 1-3. 구글로 가입하기
 
@@ -38,7 +38,7 @@ Supabase 기본 메일은 프로젝트 팀원 주소로만 갑니다. 다른 사
 2. Clients > Create client > Web application
    - Authorized JavaScript origins: `https://baekchungin.github.io`
    - Authorized redirect URIs: `https://etccnvrawrineunsbzij.supabase.co/auth/v1/callback`
-3. 나온 Client ID와 Client secret을 Supabase > Authentication > Sign In / Providers > Google에 넣고 켭니다.
+3. 나온 Client ID와 Client secret을 https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/providers (Authentication > Sign In / Providers)의 Google에 넣고 켭니다.
 4. Audience에서 앱을 Production으로 바꿔야 누구나 가입할 수 있습니다.
 
 ### 1-4. 문의 답하는 사람 정하기
