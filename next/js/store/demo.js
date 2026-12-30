@@ -5,12 +5,12 @@ import { keep, localUrl } from '../local.js';
 import { setMine, kindOf } from '../kinds.js';
 import { inRegion } from '../regions.js';
 import { bindBoard } from '../art/board.js';
-import { dayWin, isDay, slotOf } from '../day.js';
+import { dayWin, isDay, slotOf, dayOf } from '../day.js';
 import { HEAD } from '../char.js';
 const H = 36e5, iso = t => new Date(t).toISOString(), KEY = 'gak-demo-v5', SEEDED = /^(wine2712|minji27d|futsal27|yearend6|insp2gan|gdttsm20|openrn91|chick480|aftrprty|dicenite|bookpret)$/; // 전에 열어 둔 예시도 새 표지 문구로
 const soon = h => { const d = new Date(Date.now() + h * H); d.setMinutes(d.getMinutes() < 30 ? 30 : 60, 0, 0); return iso(d); };
 // 오늘 안의 약속: 밤늦게 열어도 일상 공유를 바로 해볼 수 있게 자정을 넘기지 않는다
-const tonight = h => { const z = new Date(); z.setHours(23, 30, 0, 0); const t = +new Date(soon(h)); return iso(Math.max(Date.now() - 12e5, Math.min(t, +z))); };
+const tonight = h => iso(Math.max(Date.now() - 12e5, Math.min(+new Date(soon(h)), dayOf(Date.now()) + 23.5 * H)));
 const at = (day, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + day); d.setHours(h, m, 0, 0); return iso(d); };
 const dow = (n, h) => { const d = new Date(), k = (n - d.getDay() + 7) % 7 || 7; return at(k, h); };
 const reveal = e => { if (e.meta_json.film === 'instant') return null; const d = new Date(e.starts_at); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return iso(d); };
