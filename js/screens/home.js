@@ -8,6 +8,7 @@ import { potRow, flipLike } from '../pot.js';
 import { gallery } from '../studio.js';
 import { designOf, DCAT } from '../art/designs.js';
 import { startWith } from './create.js';
+import { mountDeck } from '../deck.js';
 const PICK = ['fcake', 'fnew', 'fphoto', 'fwine', 'fsun', 'fbow', 'fclub', 'fpool', 'ftulip', 'fdusk', 'fgold', 'fcherry', 'fpearl', 'hb', 'four', 'disco'];
 const QUICK = ['taxi', 'concert', 'home', 'match', 'escape', 'tag', 'fries', 'focus', 'photo', 'food'];
 let cur = 0;
@@ -15,7 +16,8 @@ export const load = () => store.feed();
 export function mount(el, _, feed) {
   el.className = 'home'; let all = feed || []; const D = PICK.map(designOf).filter(Boolean);
   set(el, html`<div class="aura" aria-hidden="true"><i></i><i></i><i></i></div>
-  <header class="nv"><span class="grow">${logo()}</span><button class="gb1" id="tk" aria-label="채팅">${raw(I.chat)}<i class="dot" hidden></i></button><button class="gb1" id="bell" aria-label="알림">${raw(I.bell)}<i class="dot" hidden></i></button></header>
+  <header class="nv"><span class="grow">${logo()}</span><button class="gb1" id="tk" aria-label="채팅">${raw(I.chat)}<i class="dot" hidden></i></button><button class="gb1" id="bell" aria-label="알림">${raw(I.bell)}<i class="dot" hidden></i></button><button class="gb1" id="set" aria-label="설정">${raw(I.gear)}</button></header>
+  <div id="deck"></div>
   <div id="got"></div>
   <h1 class="pad lt">어떤 초대장 보낼까?</h1>
   <div class="flow dz" tabindex="0" aria-label="초대장 디자인">${D.map(d => html`<button data-d="${d.id}" aria-label="${d.name} 디자인" style="--r:${d.r}"><canvas></canvas></button>`)}</div>
@@ -41,8 +43,9 @@ export function mount(el, _, feed) {
     const lk = e.target.closest('[data-like]'), c = e.target.closest('[data-e]'), d = e.target.closest('[data-d]'), id = e.target.closest('button')?.id;
     if (d) { const i = it.indexOf(d); return i === cur ? use(d.dataset.d) : d.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); }
     if (lk) return flipLike(all.find(z => z.slug === lk.dataset.like), lk); if (c) return go('/e/' + c.dataset.e); const iv = e.target.closest('[data-iv]'); if (iv) return go('/e/' + iv.dataset.iv, { cover: $('canvas', iv) }); const kd = e.target.closest('[data-k]'); if (kd) { buzz(8); if (kd.dataset.k) startWith(null, kd.dataset.k); return go('/create'); }
-    if (id === 'use') use(D[cur].id); if (id === 'more') go('/create'); if (id === 'n1') go('/n1'); if (id === 'bell') openNotis();
+    if (id === 'use') use(D[cur].id); if (id === 'more') go('/create'); if (id === 'n1') go('/n1'); if (id === 'bell') openNotis(); if (id === 'set') go('/set');
     if (id === 'fnd' || id === 'fnd2') go('/find'); if (id === 'ps') go('/post'); if (id === 'tk') go('/talk');
   };
-  return () => { un(); un2?.(); off2.forEach(f => f()); clearTimeout(tm); el.onclick = null; };
+  const offDk = mountDeck($('#deck', el));
+  return () => { offDk(); un(); un2?.(); off2.forEach(f => f()); clearTimeout(tm); el.onclick = null; };
 }

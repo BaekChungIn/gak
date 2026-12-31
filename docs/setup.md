@@ -2,7 +2,7 @@
 
 ## 0. 이미 해 둔 것
 
-Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0008과 도우미 `pics`(사진 가져오기), `bye`(회원 탈퇴)가 올라가 있고, `config.js`에 주소와 Publishable key도 들어 있습니다. 깃허브 페이지(https://baekchungin.github.io/gak/)로 열려 있고, 익명 로그인도 켜져 있습니다. 사이트에 나오는 건 `gh-pages` 브랜치이고, `main`은 같은 내용의 원본입니다.
+Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0009(0009는 연인, 친구와 일상 나누기)와 도우미 `pics`(사진 가져오기), `bye`(회원 탈퇴)가 올라가 있고, `config.js`에 주소와 Publishable key도 들어 있습니다. 깃허브 페이지(https://baekchungin.github.io/gak/)로 열려 있고, 익명 로그인도 켜져 있습니다. 사이트에 나오는 건 `gh-pages` 브랜치이고, `main`은 같은 내용의 원본입니다.
 
 남은 것은 **아래 1번 회원가입 켜기**뿐입니다. 열쇠와 비밀번호가 필요해서 주인만 할 수 있습니다. 새 프로젝트로 옮길 때만 2번부터 처음부터 따라 하세요.
 
@@ -30,6 +30,7 @@ Supabase 기본 메일은 프로젝트 팀원 주소로만 갑니다. 다른 사
 3. https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/templates 에서 메일 글을 한국어로 바꿉니다.
    - Confirm signup: 제목 `GAK 가입을 마쳐주세요`, 내용은 `docs/mail/confirm.html`을 통째로
    - Reset password: 제목 `GAK 비밀번호를 새로 정해주세요`, 내용은 `docs/mail/recovery.html`을 통째로
+   - 맨 위 그림은 사이트의 `art/mail`에 있는 두 장(`join.jpg`, `pass.jpg`)입니다. 사이트 주소를 바꾸면 메일 속 그림 주소도 같이 바꿉니다.
 4. https://supabase.com/dashboard/project/etccnvrawrineunsbzij/auth/rate-limits (Authentication > Rate Limits)에서 메일 한도를 넉넉히 올립니다. 지메일은 하루 500통쯤이 한계라, 사람이 많아지면 메일 전용 서비스(Resend 등)로 바꾸는 게 좋습니다.
 
 ### 1-3. 구글로 가입하기
@@ -53,7 +54,7 @@ where id = (select id from auth.users where email = '내메일@gmail.com');
 ## 2. Supabase (새 프로젝트로 옮길 때만)
 
 1. 새 프로젝트를 만듭니다. 지역은 Seoul (ap-northeast-2).
-2. SQL Editor에서 `supabase/migrations`의 파일을 번호 순서대로 붙여 넣고 실행합니다 (0001~0008).
+2. SQL Editor에서 `supabase/migrations`의 파일을 번호 순서대로 붙여 넣고 실행합니다 (0001~0009).
 3. Authentication > Sign In / Providers에서 **Allow anonymous sign-ins**를 켭니다. 가입 없이 닉네임과 PIN으로 참석하려면 꼭 필요합니다.
 4. Authentication > URL Configuration에 배포 주소를 넣습니다 (1-1과 같음).
 5. Authentication > Rate Limits: 익명 로그인은 IP 하나에 1시간 30번이 기본값입니다. 모임 장소 와이파이에서 한꺼번에 들어오면 막힐 수 있으니 올려 두세요.
@@ -110,7 +111,7 @@ siteUrl: 'https://baekchungin.github.io/gak',
 - **신고**: `reports` 테이블에 쌓입니다. Supabase Table Editor에서 봅니다.
 - **약관과 처리방침**: `privacy.html`과 `terms.html`은 앱이 실제로 하는 일에 맞춰 쓴 초안입니다. 답변 기한(10일), 서비스를 끝낼 때 알리는 기간(30일) 같은 약속이 들어 있으니 직접 읽고 지킬 수 있는 말로 고치세요. 널리 알리기 전에는 전문가 검토를 권합니다. 위치를 다루는 서비스는 위치기반서비스사업 신고가 필요한지도 확인하세요.
 - **문의 메일**: 화면에 메일 주소를 보이고 싶으면 `config.js`에 `contact: '주소'`를 넣습니다. 비우면 앱 안의 문의하기만 보입니다.
-- **일상 공유 용량**: 3초 영상 하나가 1~3MB입니다. Supabase 무료 저장소는 1GB라서 많이 쓰면 금방 찹니다. `daily` 버킷에서 확인하세요.
+- **일상 공유 용량**: 움짤 하나가 원본 0.2~0.5MB, 작은 칸용 0.05~0.08MB입니다(720x960, 3초, H.264). 무료 저장소 1GB면 2천 컷 안팎입니다. 한 번 본 파일은 휴대폰에 두고 다시 받지 않습니다. 모자라면 유료로 올리거나, 내려받기 요금이 없는 Cloudflare R2로 `daily`와 `memory` 버킷을 옮기는 방법이 있습니다.
 - **지도와 날씨**: 움직이는 지도는 OpenFreeMap(오픈스트리트맵), 날씨는 Open-Meteo를 씁니다. Open-Meteo 무료는 비상업용이고 하루 1만 번까지입니다. 돈을 버는 서비스가 되면 유료로 바꾸세요.
 - **캐릭터 만들기**: 얼굴, 몸, 관절을 알아보는 구글 도구(MediaPipe, 40MB쯤)를 휴대폰으로 한 번 내려받아 그 안에서만 돌립니다. 사진은 서버로 가지 않습니다. 머리, 몸통, 다리, 신발의 비율은 `js/toon.js`의 `SHAPE`에 있습니다.
 - **그림**: 들어 있는 캐릭터, 소품, 디자인은 전부 이 앱을 위해 새로 그린 것입니다. 영화나 방송 캡처를 기본으로 넣는 건 저작권 문제가 있어 빼 두었습니다.

@@ -1,10 +1,10 @@
 // 일상 위에 얹는 것들: 글, 위치, 날씨, 시계, 지도, 가는 중, 함께한 사람, 스티커, 손그림
 // 전부 캔버스 하나로 그린다. 그래서 꾸미는 화면, 보는 화면, 나중에 만드는 모임 영상이 똑같이 나온다
-// 자리는 x, y (0~1, 가운데 기준), 크기 z, 기울기 r. 글자는 s 에 들어 있다. 그림은 360 x 640 을 기준으로 그린 다음 화면에 맞춰 늘린다
+// 자리는 x, y (0~1, 가운데 기준), 크기 z, 기울기 r. 글자는 s 에 들어 있다. 그림은 가로 360 을 기준으로 그린 다음 화면에 맞춰 늘린다
 import { fontStr, img, rr, lum, needFont, rgba } from './art/engine.js';
 import { drawItem, strokes, stkA } from './art/board.js';
 import { rng, hashStr, fmt } from './util.js';
-export const VW = 360, VH = 640, PI2 = Math.PI * 2;
+export const VW = 360, VH = 480, PI2 = Math.PI * 2;
 const M = document.createElement('canvas').getContext('2d'), wide = (f, z, s) => { M.font = fontStr(f, z); return M.measureText(s).width; };
 const PIN = new Path2D('M12 21.600s7.400-6.300 7.400-12.100A7.400 7.400 0 0 0 4.600 9.500C4.600 15.300 12 21.600 12 21.600z');
 const say = (x, s, f, z, X, Y, c = '#fff', al = 'left', max) => { x.font = fontStr(f, z); x.textAlign = al; x.textBaseline = 'middle'; x.fillStyle = c; x.fillText(s, X, Y + z * .045, max); };
@@ -77,10 +77,11 @@ L4.going = { name: '가는 중', v: 4, size: l => { const s = GOT[l.k || 'go'](c
     else if (v === 2) { pill(x, w, h, 'rgba(24,24,28,.46)'); say(x, s, 'uis', 19, -w / 2 + 20, 0, '#fff', 'left', w - (k === 'go' || k === 'on' ? 68 : 38)); dots(w / 2 - 34, 2, '#fff'); }
     else { soft(x, 20, .24, 5); pill(x, 280, 100, '#ffffff', 30); flat(x); say(x, s, 'uis', 19, 0, -25, '#000', 'center', 244); const p = k === 'go' ? (t * .22) % 1 : 1, X = -112 + p * 196; x.lineCap = 'round'; x.setLineDash([1, 9]); x.strokeStyle = '#d4d4d9'; x.lineWidth = 4; x.beginPath(); x.moveTo(-112, 27); x.lineTo(110, 27); x.stroke(); x.setLineDash([]); x.strokeStyle = '#ff2d55'; x.beginPath(); x.moveTo(-112, 27); x.lineTo(X, 27); x.stroke(); pin(x, 114, 18, 26, '#ff2d55'); x.save(); x.translate(X, 30); stand(x, me, 46, t * 2); x.restore(); } } };
 L4.with = { name: '함께', v: 2, size: (l, env) => { const n = names(l, env); return [Math.min(320, 20 + Math.min(4, l.p?.length || 1) * 24 + 18 + wide('uis', 18, n)), 46]; },
-  paint(x, l, t, env) { const n = names(l, env), P = (l.p || []).slice(0, 4), [w, h] = this.size(l, env), d = l.v === 1; if (!d) soft(x, 14, .2, 3); pill(x, w, h, d ? 'rgba(24,24,28,.46)' : '#ffffff'); flat(x); P.forEach((p, i) => { x.save(); x.translate(-w / 2 + 25 + i * 24, 0); face(x, env.who?.(p) || {}, 15, d ? 'rgba(255,255,255,.9)' : '#fff', 2.5); x.restore(); }); say(x, n, 'uis', 18, -w / 2 + 24 + P.length * 24, 0, d ? '#fff' : '#000', 'left', w - 44 - P.length * 24); } };
-const names = (l, env) => { const N = (l.p || []).map(p => env?.who?.(p)?.name).filter(Boolean); return N.length ? N.length > 2 ? `${N[0]} 외 ${N.length - 1}명과 함께` : `${N.join(', ')}와 함께`.replace(/([가-힣])와 함께$/, (_, c) => (c.charCodeAt(0) - 44032) % 28 ? c + '과 함께' : c + '와 함께') : '우리 함께'; };
+  paint(x, l, t, env) { const n = names(l, env), P = (l.p || []).slice(0, 4), [w, h] = this.size(l, env), d = l.v === 1; if (!d) soft(x, 14, .2, 3); pill(x, w, h, d ? 'rgba(24,24,28,.46)' : '#ffffff'); flat(x); P.forEach((p, i) => { x.save(); x.translate(-w / 2 + 25 + i * 24, 0); face(x, (env.peer || env.who)?.(p) || {}, 15, d ? 'rgba(255,255,255,.9)' : '#fff', 2.5); x.restore(); }); say(x, n, 'uis', 18, -w / 2 + 24 + P.length * 24, 0, d ? '#fff' : '#000', 'left', w - 44 - P.length * 24); } };
+const names = (l, env) => { const W = env?.peer || env?.who, N = (l.p || []).map((p, i) => W?.(p)?.name || l.n?.[i]).filter(Boolean); return N.length ? N.length > 2 ? `${N[0]} 외 ${N.length - 1}명과 함께` : `${N.join(', ')}와 함께`.replace(/([가-힣])와 함께$/, (_, c) => (c.charCodeAt(0) - 44032) % 28 ? c + '과 함께' : c + '와 함께') : '우리 함께'; };
 L4.st = { name: '스티커', size: l => { const a = stkA(l.k); return [120, 120 * a]; }, paint(x, l, t) { const z = VW / 1000; x.save(); x.scale(z, z); drawItem(x, { id: hashStr(String(l.id)) % 97, t: 'stk', k: l.k, s: 120 / VW, x: 0, y: 0, ...(l.c ? { c: l.c } : {}), ...(l.b ? { bd: 'cut', bc: '#fff' } : {}) }, sc(x), t); x.restore(); } };
-L4.draw = { name: '그림', size: () => [VW, VH], paint(x, l) { x.save(); x.translate(-VW / 2, -VH / 2); strokes(x, l.L || [], VW, VW); x.restore(); } };
+// 손그림은 왼쪽 위에서부터 잰다. 화면 비율이 달라도 그린 자리 그대로 나온다
+L4.draw = { name: '그림', size: () => [VW, VH], paint(x, l) { strokes(x, l.L || [], VW, VW); } };
 L4.map.paintMap = (x, w, h, seed) => { x.save(); x.translate(-w / 2, -h / 2); drawnMap(x, w, h, Math.round(seed * 1e3) % 997 + 1); x.restore(); };
 export const KIND = L4, shapes = l => L4[l.t]?.v || 1;
 
@@ -88,7 +89,7 @@ export const sizeOf = (l, env) => L4[l.t] ? L4[l.t].size(l, env) : [0, 0];
 // 얹은 것 전부 그리기. t 는 시작하고 지난 초, pop 이면 하나씩 톡톡 튀어나온다
 export function drawDeco(x, W, H, L, { t = 0, env = {}, pop, skip } = {}) {
   const k = W / VW; (L || []).forEach((l, i) => { const D = L4[l.t]; if (!D || l.id === skip) return; let z = 1, a = 1; if (pop && l.t !== 'draw') { const p = Math.min(1, Math.max(0, (t - .08 - i * .07) / .42)); if (p <= 0) return; z = 1 + Math.pow(2, -9 * p) * Math.sin((p * 10 - .75) * (PI2 / 3)); a = Math.min(1, p * 5); if (!(z > 0)) z = .01; }
-    x.save(); x.globalAlpha = a; if (l.t === 'draw') { x.translate(W / 2, H / 2); x.scale(k, k); } else { x.translate(l.x * W, l.y * H); x.rotate((l.r || 0) * Math.PI / 180); x.scale(k * (l.z || 1) * z, k * (l.z || 1) * z); } x.imageSmoothingQuality = 'high'; try { D.paint(x, l, t, env); } catch (e) { console.error(e); } x.restore(); });
+    x.save(); x.globalAlpha = a; if (l.t === 'draw') x.scale(k, k); else { x.translate(l.x * W, l.y * H); x.rotate((l.r || 0) * Math.PI / 180); x.scale(k * (l.z || 1) * z, k * (l.z || 1) * z); } x.imageSmoothingQuality = 'high'; try { D.paint(x, l, t, env); } catch (e) { console.error(e); } x.restore(); });
 }
 // 손끝이 닿은 것 (X, Y 는 0~1). 위에 있는 것부터
 export function hitDeco(L, X, Y, W, H, env, pad = 8) { const k = W / VW; for (let i = L.length - 1; i >= 0; i--) { const l = L[i]; if (l.t === 'draw' || !L4[l.t]) continue; const [w, h] = sizeOf(l, env), s = l.z || 1, a = -(l.r || 0) * Math.PI / 180, dx = (X - l.x) * W / k, dy = (Y - l.y) * H / k, u = dx * Math.cos(a) - dy * Math.sin(a), v = dx * Math.sin(a) + dy * Math.cos(a), P = Math.max(pad, 24 - Math.min(w, h) * s / 2); if (Math.abs(u) < w * s / 2 + P && Math.abs(v) < h * s / 2 + P) return l; } return null; }

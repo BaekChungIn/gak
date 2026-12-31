@@ -15,4 +15,5 @@ export function headOf(e, now = Date.now()) {
   const w = dayWin(e), p = phase(e, now), t = e.title; return p === 'go' ? { p, a: `${t}에`, b: '가는 중', s: now < w.from ? `${fmt.near(w.from)} 0시에 열려요` : `모임까지 ${span(w.s - now)}` } : p === 'start' ? { p, a: t, b: '모임 시작!', s: '1시간에 한 컷씩, 오늘을 같이 남겨요' } : p === 'on' ? { p, a: t, b: '하는 중', s: `${span(now - w.s)}째 같이 있어요` } : p === 'end' ? { p, a: t, b: '오늘 어땠어?', s: `${fmt.near(w.to - 1000)} 자정까지 올릴 수 있어요` } : { p, a: t, b: '그날의 우리', s: fmt.date(e.starts_at) };
 }
 // 얹은 것을 그릴 때 쓰는 사람 정보
-export const envOf = d => { const M = new Map(d.people.map(p => [p.id, whoOf(p)])), env = { who: id => M.get(id), map: null, url: () => env.map }; return env; };
+// 연인과 친구 화면에서는 모임 번호로 적힌 사람을 못 찾는다. 그럴 때는 그 컷을 올린 사람(cur)으로 본다
+export const envOf = d => { const M = new Map(d.people.map(p => [p.id, whoOf(p)])), env = { cur: null, peer: id => M.get(id), who: id => M.get(id) || (env.cur ? M.get(env.cur) : undefined), map: null, url: () => env.map }; return env; };
