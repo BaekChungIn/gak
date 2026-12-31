@@ -2,7 +2,7 @@
 
 ## 0. 이미 해 둔 것
 
-Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0009(0009는 연인, 친구와 일상 나누기)와 도우미 `pics`(사진 가져오기), `bye`(회원 탈퇴)가 올라가 있고, `config.js`에 주소와 Publishable key도 들어 있습니다. 깃허브 페이지(https://baekchungin.github.io/gak/)로 열려 있고, 익명 로그인도 켜져 있습니다. 사이트에 나오는 건 `gh-pages` 브랜치이고, `main`은 같은 내용의 원본입니다.
+Supabase 프로젝트 GAK (`etccnvrawrineunsbzij`, 서울)에 DB 0001~0010(0010은 모임이 생기면 그 모임 사람끼리 일상 나누기. 0009의 연인, 친구 일상은 0010에서 지웁니다)와 도우미 `pics`(사진 가져오기), `bye`(회원 탈퇴)가 올라가 있고, `config.js`에 주소와 Publishable key도 들어 있습니다. 깃허브 페이지(https://baekchungin.github.io/gak/)로 열려 있고, 익명 로그인도 켜져 있습니다. 사이트에 나오는 건 `gh-pages` 브랜치이고, `main`은 같은 내용의 원본입니다.
 
 남은 것은 **아래 1번 회원가입 켜기**뿐입니다. 열쇠와 비밀번호가 필요해서 주인만 할 수 있습니다. 새 프로젝트로 옮길 때만 2번부터 처음부터 따라 하세요.
 
@@ -54,7 +54,7 @@ where id = (select id from auth.users where email = '내메일@gmail.com');
 ## 2. Supabase (새 프로젝트로 옮길 때만)
 
 1. 새 프로젝트를 만듭니다. 지역은 Seoul (ap-northeast-2).
-2. SQL Editor에서 `supabase/migrations`의 파일을 번호 순서대로 붙여 넣고 실행합니다 (0001~0009).
+2. SQL Editor에서 `supabase/migrations`의 파일을 번호 순서대로 붙여 넣고 실행합니다 (0001~0010).
 3. Authentication > Sign In / Providers에서 **Allow anonymous sign-ins**를 켭니다. 가입 없이 닉네임과 PIN으로 참석하려면 꼭 필요합니다.
 4. Authentication > URL Configuration에 배포 주소를 넣습니다 (1-1과 같음).
 5. Authentication > Rate Limits: 익명 로그인은 IP 하나에 1시간 30번이 기본값입니다. 모임 장소 와이파이에서 한꺼번에 들어오면 막힐 수 있으니 올려 두세요.
