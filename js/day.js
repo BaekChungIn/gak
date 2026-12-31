@@ -8,7 +8,7 @@ export const isDay = (e, now = Date.now()) => { const w = dayWin(e); return !!e.
 // go 가는 중 → start 막 시작 → on 하는 중 → end 끝났지만 아직 열림 → over 닫힘
 export const phase = (e, now = Date.now()) => { const w = dayWin(e); return now < w.s ? 'go' : now >= w.to ? 'over' : now < w.s + 6e5 ? 'start' : now < w.z ? 'on' : 'end'; };
 export const slotOf = t => Math.floor(+new Date(t) / H) * H;
-export const hourTxt = t => fmt.time(slotOf(t));
+export const hourTxt = t => { const h = new Date(+new Date(t) + 9 * H).getUTCHours(); return `${h < 12 ? '오전' : '오후'} ${h % 12 || 12}시`; }; // 칸은 한국 시각으로 센다
 const span = ms => { const m = Math.max(1, Math.round(ms / 6e4)), h = Math.floor(m / 60); return h ? `${h}시간${m % 60 ? ` ${m % 60}분` : ''}` : `${m}분`; };
 // 큰 글씨 한 줄과 작은 글씨 한 줄
 export function headOf(e, now = Date.now()) {
