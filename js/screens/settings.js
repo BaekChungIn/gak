@@ -6,7 +6,7 @@ import { av } from '../ui.js';
 import { login, newPassword, signed } from '../auth.js';
 import { openProfile } from '../profile.js';
 import { makeChar } from '../charmake.js';
-import { headUrl } from '../char.js';
+import { headUrl, oldChar } from '../char.js';
 import { need } from '../consent.js';
 import { drawQr } from '../art/codes.js';
 import { copy } from '../share.js';
@@ -27,7 +27,7 @@ function main(el, D) {
   const me = store.me(), real = me && !me.guest;
   set(el, html`${top('설정')}
   <section>${real ? html`<div class="stbx"><button class="stm" data-k="me">${av(me.avatar)}<span class="grow"><strong class="cut">${me.nickname}</strong><small class="cut">${me.email || '프로필 바꾸기'}</small></span>${raw(I.fwd)}</button></div>` : html`<div class="stj">${me ? av(me.avatar) : ''}<h2>${me ? me.nickname === '각쟁이' ? '비회원으로 쓰는 중' : `${me.nickname}, 비회원으로 쓰는 중` : 'GAK에 가입할까요?'}</h2><p class="sub">가입하면 친구에게 초대장을 바로 보내고, 추억과 캐릭터가 다른 휴대폰에서도 이어져요.</p><button class="btn" data-k="in">가입하거나 로그인</button>${me ? html`<button class="btn line" data-k="me" style="margin-top:8px">이름과 그림 바꾸기</button>` : ''}</div>`}</section>
-  <section><div class="stc2"><div class="cp"><img src="${me?.char || 'art/i/gamza.webp'}" alt=""></div><div class="ct"><strong>${me?.char ? '내 캐릭터' : '나만의 캐릭터'}</strong><p>${me?.char ? '지도와 모임 영상에 나와요' : '사진 한 장으로 만들어요'}</p><button class="btn sm" data-k="char">${me?.char ? '바꾸기' : '만들기'}</button></div></div>${me?.char ? html`<div class="stbx" style="margin-top:10px">${sw('char_on', me.char_on, '캐릭터 사용하기', '지도에서 서로의 위치를 볼 때 이 모습으로 나와요')}</div>` : ''}</section>
+  <section><div class="stc2"><div class="cp"><img src="${me?.char || 'art/i/gamza.webp'}" alt=""></div><div class="ct"><strong>${me?.char ? '내 캐릭터' : '나만의 캐릭터'}</strong><p>${oldChar(me?.char) ? '이모지처럼 새로워졌어요. 다시 만들어 보세요' : me?.char ? '지도와 모임 영상에 나와요' : '사진 한 장으로 만들어요'}</p><button class="btn sm" data-k="char">${me?.char ? '바꾸기' : '만들기'}</button></div></div>${me?.char ? html`<div class="stbx" style="margin-top:10px">${sw('char_on', me.char_on, '캐릭터 사용하기', '지도에서 서로의 위치를 볼 때 이 모습으로 나와요')}</div>` : ''}</section>
   ${real ? html`<section><div class="stbx">${row('/set/mate', LI.c, '#ff2d55', '연인', { val: D?.d?.mate?.nickname || '', n: D?.d?.mate ? 0 : D?.d?.got?.length })}${row('/set/friends', LI.f, '#0a84ff', '친구', { n: D?.got })}${row('/set/life', I.cam, '#ff9500', '일상 공유', { val: [D?.d?.share.c && D.d.mate && '연인', D?.d?.share.f && D.d.share.to.length && `친구 ${D.d.share.to.length}명`].filter(Boolean).join(', ') || '꺼짐' })}</div></section>` : ''}
   <section><div class="stbx">${!isDemo() && CFG.vapidPublicKey ? row('push', I.bell, '#ff9500', '알림') : ''}${row('/set/safe', I.shield, '#0a84ff', '개인정보 보호')}${real ? row('/set/account', IC.key, '#8e8e93', '계정') : ''}</div></section>
   <section><div class="stbx">${row('/set/ask', I.chat, '#34c759', '문의하기')}${row('', IC.doc, '#5e5ce6', '이용약관', { tag: 'a', href: 'terms.html' })}${row('', I.lock, '#5e5ce6', '개인정보 처리방침', { tag: 'a', href: 'privacy.html' })}</div></section>

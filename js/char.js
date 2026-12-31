@@ -4,6 +4,8 @@ export const HEAD = new Map(); // 데모에서 만든 것: 온몸 → 얼굴
 export const isChar = a => /\/c_[\w-]+_h\.(png|webp)$/.test(a || '') || [...HEAD.values()].includes(a);
 export const headUrl = u => HEAD.get(u) || String(u).replace(/\.(png|webp)$/, '_h.$1');
 export const bodyUrl = a => { for (const [f, h] of HEAD) if (h === a) return f; return String(a).replace(/_h\.(png|webp)$/, '.$1'); };
+// 이모지 그림체가 나오기 전에 만든 캐릭터인지 (새 것은 이름이 c_v2 로 시작한다)
+export const oldChar = u => /\/c_[0-9a-f]{16}\.(png|webp)$/.test(u || '');
 const own = a => /^([a-z]{2,12})(?:~[0-9a-f]{6})?$/.exec(a || '')?.[1];
 // 이 사람의 온몸 그림: 오늘 만든 캐릭터 → 프로필에 쓴 캐릭터 → 우리 3D 캐릭터. 사진 프로필이면 null (얼굴 동그라미로 그린다)
 export const fullOf = p => p?.char || (isChar(p?.avatar) ? bodyUrl(p.avatar) : own(p?.avatar) ? `art/i/${own(p.avatar)}.webp` : null);
